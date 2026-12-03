@@ -10,7 +10,7 @@ fn main() -> anyhow::Result<()> {
                 println!("{}", part1(&gw));
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                println!("{}", part2(&gw));
             }
         }
         Ok(())
@@ -42,13 +42,37 @@ fn square_sizes_anchored_at(p: Position, gw: &GridCharWorld) -> Vec<isize> {
     sizes_at
 }
 
+fn part2(gw: &GridCharWorld) -> usize {
+    gw.position_iter()
+        .filter(|p| hashtag(*p, gw))
+        .map(|p| weird_squares_anchored_at(p, gw))
+        .sum()
+}
+
+fn weird_squares_anchored_at(p: Position, gw: &GridCharWorld) -> usize {
+    let mut weird_squares = 0;
+    for size in 1..((gw.width() + gw.height()) as isize) {
+        for x in 1..=size {
+            let y = size - x;
+            if hashtag(p, gw)
+                && hashtag(p + (x, y), gw)
+                && hashtag(p + (-y, x), gw)
+                && hashtag(p + (-y + x, x + y), gw)
+            {
+                weird_squares += 1;
+            }
+        }
+    }
+    weird_squares
+}
+
 #[cfg(test)]
 mod tests {
     use std::str::FromStr;
 
     use advent2026::grid::GridCharWorld;
 
-    use crate::part1;
+    use crate::{part1, part2};
 
     const EXAMPLES_1: [(&str, usize); 10] = [
         (
@@ -139,6 +163,89 @@ mod tests {
         for (grid, expected) in EXAMPLES_1.iter() {
             let gw = GridCharWorld::from_str(*grid).unwrap();
             assert_eq!(part1(&gw), *expected);
+        }
+    }
+
+    const EXAMPLES_2: [(&str, usize); 8] = [
+        (
+            "#...#
+.....
+.....
+.....
+#...#",
+            1,
+        ),
+        (
+            ".#...
+....#
+.....
+#....
+...#.",
+            1,
+        ),
+        (
+            "..#..
+.....
+#...#
+.....
+..#..",
+            1,
+        ),
+        (
+            "....#..
+.......
+#......
+.......
+......#
+.......
+..#....",
+            1,
+        ),
+        (
+            "#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#",
+            6,
+        ),
+        (
+            "..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..",
+            6,
+        ),
+        (
+            "#.###
+.##.#
+##.##
+.#.#.
+.##.#",
+            5,
+        ),
+        (
+            "#######
+#######
+#######
+#######
+#######
+#######
+#######",
+            196,
+        ),
+    ];
+
+    #[test]
+    fn test_2() {
+        for (grid, expected) in EXAMPLES_2.iter() {
+            let gw = GridCharWorld::from_str(*grid).unwrap();
+            assert_eq!(part2(&gw), *expected);
         }
     }
 }
