@@ -69,10 +69,15 @@ mod tests {
             assert_eq!(part1(program), expected);
         }
     }
-    
+
     #[test]
     fn test_two() {
-        for (program, expected) in [("rybryb", 32), ("vrvbvg", 33), ("groovyyoyo", 55), ("roygbvroygbvroygbv", 103)] {
+        for (program, expected) in [
+            ("rybryb", 32),
+            ("vrvbvg", 33),
+            ("groovyyoyo", 55),
+            ("roygbvroygbvroygbv", 103),
+        ] {
             assert_eq!(part2(program), expected);
         }
     }

@@ -18,7 +18,10 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn part1(gw: &GridCharWorld) -> usize {
-    gw.position_iter().filter(|p| hashtag(*p, gw)).map(|p| square_sizes_anchored_at(p, gw).len()).sum()
+    gw.position_iter()
+        .filter(|p| hashtag(*p, gw))
+        .map(|p| square_sizes_anchored_at(p, gw).len())
+        .sum()
 }
 
 fn hashtag(p: Position, gw: &GridCharWorld) -> bool {
@@ -28,9 +31,13 @@ fn hashtag(p: Position, gw: &GridCharWorld) -> bool {
 fn square_sizes_anchored_at(p: Position, gw: &GridCharWorld) -> Vec<isize> {
     let mut sizes_at = vec![];
     for size in 1..min(gw.width() as isize - p[0], gw.height() as isize - p[1]) {
-        if hashtag(p, gw) && hashtag(p + (size, 0), gw) && hashtag(p + (0, size), gw) && hashtag(p + (size, size), gw) {
+        if hashtag(p, gw)
+            && hashtag(p + (size, 0), gw)
+            && hashtag(p + (0, size), gw)
+            && hashtag(p + (size, size), gw)
+        {
             sizes_at.push(size);
-        }      
+        }
     }
     sizes_at
 }
@@ -39,62 +46,92 @@ fn square_sizes_anchored_at(p: Position, gw: &GridCharWorld) -> Vec<isize> {
 mod tests {
     use std::str::FromStr;
 
-use advent2026::grid::GridCharWorld;
+    use advent2026::grid::GridCharWorld;
 
-use crate::part1;
+    use crate::part1;
 
     const EXAMPLES_1: [(&str, usize); 10] = [
-        ("#...#
+        (
+            "#...#
 .....
 .....
 .....
-#...#", 1),
-        (".#..#
+#...#",
+            1,
+        ),
+        (
+            ".#..#
 .....
 .....
 .#..#
-.....", 1),
-        (".....
+.....",
+            1,
+        ),
+        (
+            ".....
 .....
 .##..
 .##..
-.....", 1),
-        ("#.###
+.....",
+            1,
+        ),
+        (
+            "#.###
 .##.#
 ##.##
 .#.#.
-.##.#", 1),
-        ("#..#
+.##.#",
+            1,
+        ),
+        (
+            "#..#
 .##.
 .##.
-#..#", 2),
-        ("#...#
+#..#",
+            2,
+        ),
+        (
+            "#...#
 .....
 ..#.#
 .....
-#.#.#", 2),
-        ("#...#..
+#.#.#",
+            2,
+        ),
+        (
+            "#...#..
 .......
 ..#...#
 .......
 #...#..
 .......
-..#...#", 2),
-        (".##..
+..#...#",
+            2,
+        ),
+        (
+            ".##..
 .##.#
 .....
 #.##.
-..##.", 2),
-        ("#.#.#
+..##.",
+            2,
+        ),
+        (
+            "#.#.#
 .....
 #.#.#
 .....
-#.#.#", 5),
-        ("#####
+#.#.#",
+            5,
+        ),
+        (
+            "#####
 #####
 #####
 #####
-#####", 30)
+#####",
+            30,
+        ),
     ];
 
     #[test]
