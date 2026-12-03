@@ -46,6 +46,14 @@ impl Position {
     }
 }
 
+impl Add<(isize, isize)> for Position {
+    type Output = Self;
+
+    fn add(self, rhs: (isize, isize)) -> Self::Output {
+        self + Self::from_isize(rhs)
+    }
+}
+
 impl<N: NumType + Default, const S: usize> Point<N, S> {
     pub fn new(coords: [N; S]) -> Self {
         Self { coords }
