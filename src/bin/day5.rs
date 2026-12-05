@@ -12,7 +12,7 @@ fn main() -> anyhow::Result<()> {
                 println!("{}", part1(&input));
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                println!("{}", part2(&input));
             }
         }
         Ok(())
@@ -33,6 +33,30 @@ fn part1(input: &str) -> u64 {
                 if candidate.len() <= 3 {
                     let updated = button.apply(&display);
                     let updated_value = value_from(&updated);
+                    next_nodes.push((candidate, updated_value));
+                }
+            }
+        }
+        next_nodes
+    });
+    searcher.by_ref().last();
+    values.iter().sum()
+}
+
+fn part2(input: &str) -> u64 {
+    let mut values = HashSet::new();
+    let buttons = buttons_from(input);
+    let mut searcher = BfsIter::new((vec![], 0), |(pushes, value)| {
+        let mut next_nodes = vec![];
+        if !values.contains(value) {
+            values.insert(*value);
+            let display = digits_from(*value);
+            for button in buttons.iter() {
+                let mut candidate = pushes.clone();
+                candidate.push(*button);
+                let updated = button.apply(&display);
+                let updated_value = value_from(&updated);
+                if updated_value < 10000 {
                     next_nodes.push((candidate, updated_value));
                 }
             }
@@ -161,12 +185,17 @@ impl Button {
 
 #[cfg(test)]
 mod tests {
-    use crate::part1;
+    use crate::{part1, part2};
 
     const EXAMPLE_1: &'static str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
 
     #[test]
     fn test_part_1() {
         assert_eq!(part1(EXAMPLE_1), 4268);
+    }
+
+    #[test]
+    fn test_part_2() {
+        assert_eq!(part2(EXAMPLE_1), 35332647);
     }
 }
