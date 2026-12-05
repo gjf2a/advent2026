@@ -71,7 +71,11 @@ fn char_grow(
     patterns: &mut Vec<Vec<char>>,
     subs: &Vec<(String, usize)>,
 ) {
-    let expansions = if current_char == '?' {COLORS.chars().collect::<Vec<_>>()} else {vec![current_char]};
+    let expansions = if current_char == '?' {
+        COLORS.chars().collect::<Vec<_>>()
+    } else {
+        vec![current_char]
+    };
     for color in expansions {
         let mut pattern = pattern.clone();
         pattern.push(color);
@@ -95,13 +99,15 @@ fn all_fixed_subsequences(target: &str) -> Vec<(String, usize)> {
                 None => current = Some((i, 1)),
                 Some((_, span)) => *span += 1,
             }
-        } 
+        }
     }
     subseqs
 }
 
 fn all_subs_matchable(candidate: &Vec<char>, subseqs: &Vec<(String, usize)>) -> bool {
-    subseqs.iter().all(|(subseq, start)| candidate.len() >= *start + subseq.len() && matchable(candidate, subseq))
+    subseqs.iter().all(|(subseq, start)| {
+        candidate.len() >= *start + subseq.len() && matchable(candidate, subseq)
+    })
 }
 
 fn matchable(candidate: &Vec<char>, subseq: &str) -> bool {
@@ -183,8 +189,24 @@ mod tests {
     #[test]
     fn test_all_fixed_subsequences() {
         let expected = vec![
-            ("rro", 0), ("g", 6), ("g", 8), ("r", 14), ("g", 22), ("yy", 26), ("v", 29), ("o", 31), ("vb", 35), ("g", 38), ("y", 42), ("v", 45), ("or", 47), ("r", 53), ("o", 55), ("r", 64),
-            ("v", 67), ("r", 69),
+            ("rro", 0),
+            ("g", 6),
+            ("g", 8),
+            ("r", 14),
+            ("g", 22),
+            ("yy", 26),
+            ("v", 29),
+            ("o", 31),
+            ("vb", 35),
+            ("g", 38),
+            ("y", 42),
+            ("v", 45),
+            ("or", 47),
+            ("r", 53),
+            ("o", 55),
+            ("r", 64),
+            ("v", 67),
+            ("r", 69),
         ];
         for ((sub, start), (expect_sub, expect_start)) in all_fixed_subsequences(EXAMPLE_2.0)
             .iter()
