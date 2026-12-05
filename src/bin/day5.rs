@@ -19,20 +19,19 @@ fn main() -> anyhow::Result<()> {
 
 fn part1(input: &str) -> u64 {
     let mut values = HashSet::new();
-    values.insert(0);
     let buttons = buttons_from(input);
-    let mut searcher = BfsIter::new((vec![], 0), |(pushes, display)| {
+    let mut searcher = BfsIter::new((vec![], 0), |(pushes, value)| {
         let mut next_nodes = vec![];
-        let display = digits_from(*display);
-        for button in buttons.iter() {
-            let mut candidate = pushes.clone();
-            candidate.push(*button);
-            if candidate.len() <= 3 {
-                let updated = button.apply(&display);
-                let value = value_from(&updated);
-                if !values.contains(&value) {
-                    values.insert(value);
-                    next_nodes.push((candidate, value));
+        if !values.contains(value) {
+            values.insert(*value);
+            let display = digits_from(*value);
+            for button in buttons.iter() {
+                let mut candidate = pushes.clone();
+                candidate.push(*button);
+                if candidate.len() <= 3 {
+                    let updated = button.apply(&display);
+                    let updated_value = value_from(&updated);
+                    next_nodes.push((candidate, updated_value));
                 }
             }
         }
