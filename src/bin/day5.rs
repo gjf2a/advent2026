@@ -79,8 +79,12 @@ fn digits_from(value: u64) -> Vec<u64> {
     result
 }
 
-fn charbyte2num(charbyte: u8) -> u64 {
-    (charbyte - '0' as u8) as u64
+fn charbyte2num(charbyte: u8) -> anyhow::Result<u64> {
+    let result = (charbyte - '0' as u8) as u64;
+    if result > 9 {
+        anyhow::bail!("Misshapen result from {charbyte}: {result}");
+    }
+    Ok(result)
 }
 
 impl FromStr for Button {
@@ -94,15 +98,15 @@ impl FromStr for Button {
         } else {
             let bytes = s.as_bytes();
             if bytes[0] as char != '[' {
-                Err(anyhow::anyhow!("bad start"))
+                anyhow::bail!("bad start");
             } else if bytes[1] as char == '*' {
-                Ok(Self::Multiply(charbyte2num(bytes[2])))
+                Ok(Self::Multiply(charbyte2num(bytes[2])?))
             } else if bytes[1] as char == '/' {
-                Ok(Self::Divide(charbyte2num(bytes[2])))
+                Ok(Self::Divide(charbyte2num(bytes[2])?))
             } else {
-                let num1 = charbyte2num(bytes[1]);
+                let num1 = charbyte2num(bytes[1])?;
                 if bytes[2] as char == '-' {
-                    Ok(Self::Replace(num1, charbyte2num(bytes[4])))
+                    Ok(Self::Replace(num1, charbyte2num(bytes[4])?))
                 } else {
                     Ok(Self::Append(num1))
                 }
@@ -125,7 +129,10 @@ impl Button {
             }
             Button::Multiply(n) => digits_from(value_from(display) * *n),
             Button::Divide(n) => digits_from(value_from(display) / *n),
-            Button::Replace(a, b) => display.iter().map(|n| if n == a {*b} else {*n}).collect(),
+            Button::Replace(a, b) => display
+                .iter()
+                .map(|n| if n == a { *b } else { *n })
+                .collect(),
             Button::Octal => {
                 let value = value_from(&display);
                 let octal_str = format!("{value:o}");
@@ -149,12 +156,12 @@ impl Button {
 
 #[cfg(test)]
 mod tests {
-    use crate::{buttons_from, part1};
+    use crate::part1;
 
     const EXAMPLE_1: &'static str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
 
     #[test]
     fn test_part_1() {
-        assert_eq!(part1(EXAMPLE_1), 4268);        
+        assert_eq!(part1(EXAMPLE_1), 4268);
     }
 }
