@@ -2,6 +2,8 @@ use std::{collections::HashSet, str::FromStr};
 
 use advent2026::{Part, advent_main, all_lines, search_iter::BfsIter};
 
+// Part 1 failing value: 15445 is too low.
+
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         let input = all_lines(filename)?.next().unwrap();
@@ -68,14 +70,18 @@ fn value_from(display: &Vec<u64>) -> u64 {
 }
 
 fn digits_from(value: u64) -> Vec<u64> {
-    let mut result = vec![];
-    let mut value = value;
-    while value > 0 {
-        result.push(value % 10);
-        value /= 10;
+    if value == 0 {
+        vec![0]
+    } else {
+        let mut result = vec![];
+        let mut value = value;
+        while value > 0 {
+            result.push(value % 10);
+            value /= 10;
+        }
+        result.reverse();
+        result
     }
-    result.reverse();
-    result
 }
 
 fn charbyte2num(charbyte: u8) -> anyhow::Result<u64> {
