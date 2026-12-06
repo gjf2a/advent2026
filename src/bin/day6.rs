@@ -1,3 +1,5 @@
+use std::collections::{BTreeSet, HashSet};
+
 use advent2026::{
     Part, advent_main, all_lines, graph::AdjacencySets, grid::GridWorld, multidim::Position, search_iter::BfsIter,
 };
@@ -6,11 +8,35 @@ fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         let graph = graph_from(all_lines(filename)?);
         let grid = grid_world_from(&graph);
+        if true {
+            let mut all_nums = BTreeSet::new();
+            let mut all_src = BTreeSet::new();
+            let mut all_dest = BTreeSet::new();
+            for line in all_lines(filename)? {
+                let a = line.split('-').collect::<Vec<_>>();
+                let b = a[1].split(',').collect::<Vec<_>>();
+                all_nums.insert(a[0].parse::<u64>()?);
+                all_src.insert(a[0].parse::<u64>()?);
+                for s in b {
+                    all_nums.insert(s.parse::<u64>()?);
+                    all_dest.insert(s.parse::<u64>()?);
+                }
+            }
+            let first10 = all_nums.iter().take(10).collect::<Vec<_>>();
+            println!("First 10 raw: {first10:?}");
+            let first10src = all_src.iter().take(10).collect::<Vec<_>>();
+            println!("First 10 src: {first10src:?}");
+            let first10dest = all_dest.iter().take(10).collect::<Vec<_>>();
+            println!("First 10 dest: {first10dest:?}");
+        }
         match part {
             Part::One => {
                 println!("{}", part1(&grid));
             }
             Part::Two => {
+                let values = grid.position_value_iter().map(|(_, v)| v).collect::<BTreeSet<_>>();
+                let first10 = values.iter().take(10).collect::<Vec<_>>();
+                println!("first 10 values: {first10:?}");
                 println!("{}", part2(&grid, Position::new([47,30]), Position::new([29,59]), Position::new([56,35]), 2026));
             }
         }
@@ -69,42 +95,17 @@ fn part1(grid: &GridWorld<u64>) -> u64 {
 }
 
 fn part2(grid: &GridWorld<u64>, p1: Position, p2: Position, p3: Position, target: u64) -> Position {
-    let transforms = Transform::find_transforms_from(grid, p1, p2, p3);
-    let target_position = grid.any_position_for(target);
-    Transform::apply_all(target_position, transforms.iter())
+    let opt1 = options_for(grid, 1, p1, target);
+    let opt2 = options_for(grid, 2, p2, target);
+    let opt3 = options_for(grid, 3, p3, target);
+    opt3.intersection(&opt1.intersection(&opt2).copied().collect::<HashSet<_>>()).next().copied().unwrap()
 }
 
-enum Transform {
-    ReflectX(isize),
-    ReflectY(isize),
-    TranslateX(isize),
-    TranslateY(isize),
-}
-
-impl Transform {
-    fn apply(&self, p: Position) -> Position {
-        let (x, y) = match self {
-            Transform::ReflectX(width) => (*width - p[0], p[1]),
-            Transform::ReflectY(height) => (p[0], *height - p[1]),
-            Transform::TranslateX(offset) => (*offset + p[0], p[1]),
-            Transform::TranslateY(offset) => (p[0], *offset + p[1]),
-        };
-        Position::new([x, y])
-    }
-
-    fn apply_all<'a, I: Iterator<Item=&'a Self>>(p: Position, iter: I) -> Position {
-        iter.fold(p, |p, t| t.apply(p))
-    }
-
-    fn find_transforms_from(grid: &GridWorld<u64>, p1: Position, p2: Position, p3: Position) -> Vec<Self> {
-        let g1 = grid.any_position_for(1);
-        let g2 = grid.any_position_for(2);
-        let g3 = grid.any_position_for(3);
-        assert_eq!(g1.manhattan_distance(&g2), p1.manhattan_distance(&p2));
-        assert_eq!(g2.manhattan_distance(&g3), p2.manhattan_distance(&p3));
-        assert_eq!(g3.manhattan_distance(&g1), p3.manhattan_distance(&p1));
-        todo!();
-    }
+fn options_for(grid: &GridWorld<u64>, v: u64, p: Position, target: u64) -> HashSet<Position> {
+    let g = grid.any_position_for(v);
+    let t = grid.any_position_for(target);
+    let g2t = g - t;
+    [[g2t[0], g2t[1]], [-g2t[0], g2t[1]], [g2t[0], -g2t[1]], [-g2t[0], -g2t[1]]].iter().map(|offset| p + Position::new(*offset)).collect()
 }
 
 #[cfg(test)]
