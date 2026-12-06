@@ -8,7 +8,7 @@ use common_macros::b_tree_set;
 #[derive(Debug, Clone, Eq, PartialEq, Default)]
 pub struct AdjacencySets {
     graph: BTreeMap<String, BTreeSet<String>>,
-    empty: BTreeSet<String>, // Always empty. Facilitates neighbors_of()
+    empty: BTreeSet<String>, // Always empty. Default value for neighbors_of()
 }
 
 impl AdjacencySets {
