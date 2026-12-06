@@ -41,93 +41,37 @@ fn part2(filename: &str) -> anyhow::Result<usize> {
     for line in all_lines(filename)? {
         target.push_str(&line);
     }
-    Ok(grow_patterns_until(&target))
+    Ok(find_matching_length(&target))
 }
 
-fn grow_patterns_until(target: &str) -> usize {
-    let subs = all_fixed_subsequences(target);
-    let target_bytes = target.as_bytes();
-    let mut patterns = vec![];
-    char_grow(target_bytes[0] as char, &vec![], &mut patterns, &subs);
-    for i in 1..target.len() {
-        println!("i: {i} patterns.len(): {}", patterns.len());
-        for candidate in patterns.iter() {
-            if repeated_match(candidate, target) {
-                return i;
-            }
+fn find_matching_length(target: &str) -> usize {
+    for length in 1..target.len() {
+        if let Some(_) = match_at_length(&target, length) {
+            return length;
         }
-        let mut new_patterns = vec![];
-        for pattern in patterns.iter() {
-            char_grow(target_bytes[i] as char, pattern, &mut new_patterns, &subs);
-        }
-        std::mem::swap(&mut new_patterns, &mut patterns);
     }
     target.len()
 }
 
-fn char_grow(
-    current_char: char,
-    pattern: &Vec<char>,
-    patterns: &mut Vec<Vec<char>>,
-    subs: &Vec<(String, usize)>,
-) {
-    let expansions = if current_char == '?' {
-        COLORS.chars().collect::<Vec<_>>()
-    } else {
-        vec![current_char]
-    };
-    for color in expansions {
-        let mut pattern = pattern.clone();
-        pattern.push(color);
-        if all_subs_matchable(&pattern, subs) {
-            patterns.push(pattern);
-        }
-    }
-}
-
-fn all_fixed_subsequences(target: &str) -> Vec<(String, usize)> {
-    let mut subseqs = vec![];
-    let mut current = None;
+fn match_at_length(target: &str, length: usize) -> Option<Vec<char>> {
+    let mut slots = std::iter::repeat_n('?', length).collect::<Vec<_>>();
     for (i, c) in target.char_indices() {
-        if c == '?' {
-            if let Some((start, span)) = current {
-                current = None;
-                subseqs.push((target[start..(start + span)].to_string(), start));
-            }
-        } else {
-            match &mut current {
-                None => current = Some((i, 1)),
-                Some((_, span)) => *span += 1,
+        if c != '?' {
+            if slots[i % length] == '?' {
+                slots[i % length] = c;
+            } else if slots[i % length] != c {
+                return None;
             }
         }
     }
-    subseqs
-}
-
-fn all_subs_matchable(candidate: &Vec<char>, subseqs: &Vec<(String, usize)>) -> bool {
-    subseqs.iter().all(|(subseq, start)| {
-        candidate.len() >= *start + subseq.len() && matchable(candidate, subseq)
-    })
-}
-
-fn matchable(candidate: &Vec<char>, subseq: &str) -> bool {
-    (0..candidate.len()).any(|start| matches_at(candidate, subseq, start))
-}
-
-fn matches_at(candidate: &Vec<char>, subseq: &str, start: usize) -> bool {
-    subseq
-        .chars()
-        .zip((start..).map(|i| candidate[i % candidate.len()] as char))
-        .all(|(c1, c2)| c1 == c2)
+    Some(slots)
 }
 
 #[cfg(test)]
 mod tests {
     use advent2026::combinations::ComboIterator;
 
-    use crate::{
-        all_fixed_subsequences, grow_patterns_until, matchable, part1_row, repeated_match,
-    };
+    use crate::{find_matching_length, part1_row, repeated_match};
 
     const EXAMPLE_1: [(&str, usize); 6] = [
         ("rgbrgbrgbr", 3),
@@ -151,15 +95,8 @@ mod tests {
     }
 
     #[test]
-    fn test_grow_patterns_until_part_1() {
-        for (target, expected) in EXAMPLE_1.iter() {
-            assert_eq!(grow_patterns_until(target), *expected);
-        }
-    }
-
-    #[test]
-    fn test_grow_patterns_until_part_2() {
-        assert_eq!(grow_patterns_until(EXAMPLE_2.0), EXAMPLE_2.1);
+    fn test_part2() {
+        assert_eq!(find_matching_length(EXAMPLE_2.0), EXAMPLE_2.1);
     }
 
     #[test]
@@ -183,57 +120,6 @@ mod tests {
     fn combos() {
         for v in ComboIterator::new("roygbv".chars(), 2) {
             println!("{v:?}");
-        }
-    }
-
-    #[test]
-    fn test_all_fixed_subsequences() {
-        let expected = vec![
-            ("rro", 0),
-            ("g", 6),
-            ("g", 8),
-            ("r", 14),
-            ("g", 22),
-            ("yy", 26),
-            ("v", 29),
-            ("o", 31),
-            ("vb", 35),
-            ("g", 38),
-            ("y", 42),
-            ("v", 45),
-            ("or", 47),
-            ("r", 53),
-            ("o", 55),
-            ("r", 64),
-            ("v", 67),
-            ("r", 69),
-        ];
-        for ((sub, start), (expect_sub, expect_start)) in all_fixed_subsequences(EXAMPLE_2.0)
-            .iter()
-            .zip(expected.iter())
-        {
-            assert_eq!(sub, expect_sub);
-            assert_eq!(start, expect_start);
-        }
-    }
-
-    #[test]
-    fn test_matchable_positive() {
-        let solution = "rrovbrgogryybvro".chars().collect::<Vec<_>>();
-        for (subseq, _) in all_fixed_subsequences(EXAMPLE_2.0) {
-            assert!(matchable(&solution, &subseq));
-        }
-    }
-
-    #[test]
-    fn test_matchable_negative() {
-        let not_solution = "rrovbrgogrybvro".chars().collect::<Vec<_>>();
-        for (subseq, _) in all_fixed_subsequences(EXAMPLE_2.0) {
-            if subseq == "yy" {
-                assert!(!matchable(&not_solution, &subseq));
-            } else {
-                assert!(matchable(&not_solution, &subseq));
-            }
         }
     }
 }
