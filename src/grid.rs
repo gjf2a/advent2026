@@ -154,7 +154,7 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
         self.map.get(col).and_then(|c| c.get(row).copied())
     }
 
-    pub fn update(&mut self, p: Position, value: V) {
+    pub fn set(&mut self, p: Position, value: V) {
         if self.in_bounds(p) {
             self.map[p[0] as usize][p[1] as usize] = value;
         }
@@ -163,8 +163,8 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
     pub fn swap(&mut self, p1: Position, p2: Position) {
         if let Some(v1) = self.value(p1) {
             if let Some(v2) = self.value(p2) {
-                self.update(p1, v2);
-                self.update(p2, v1);
+                self.set(p1, v2);
+                self.set(p2, v1);
             }
         }
     }
