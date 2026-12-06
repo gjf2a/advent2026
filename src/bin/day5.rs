@@ -2,8 +2,6 @@ use std::{collections::HashSet, str::FromStr};
 
 use advent2026::{Part, advent_main, all_lines, search_iter::BfsIter};
 
-// Part 1 failing value: 15445 is too low.
-
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         let input = all_lines(filename)?.next().unwrap();
