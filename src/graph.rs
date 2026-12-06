@@ -1,9 +1,11 @@
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     iter::repeat,
 };
 
 use common_macros::b_tree_set;
+
+use crate::search_iter::BfsIter;
 
 #[derive(Debug, Clone, Eq, PartialEq, Default)]
 pub struct AdjacencySets {
@@ -94,15 +96,101 @@ impl AdjacencySets {
         }
         result
     }
+
+    pub fn is_connected(&self) -> bool {
+        let mut search = BfsIter::new(self.keys().next().unwrap(), |s| {
+            self.neighbors_of(s).collect()
+        });
+        search.by_ref().last();
+        search.all_depths().len() == self.len()
+    }
+}
+
+pub struct ShortestPaths {
+    distances: HashMap<String, HashMap<String, usize>>,
+    predecessors: HashMap<String, HashMap<String, String>>,
+}
+
+impl ShortestPaths {
+    pub fn new(graph: &AdjacencySets) -> Self {
+        // This implementation of the Floyd-Warshall algorithm is derived from Chapter 22 of:
+        // https://books.goalkicker.com/AlgorithmsBook/
+        assert!(graph.is_connected());
+        let mut distances = HashMap::new();
+        let mut predecessors = HashMap::new();
+        for n1 in graph.keys() {
+            set_from_to(&mut distances, n1, n1, 0);
+            set_from_to(&mut predecessors, n1, n1, n1.to_string());
+            for n2 in graph.neighbors_of(n1) {
+                set_from_to(&mut distances, n1, n2, 1);
+                set_from_to(&mut predecessors, n1, n2, n1.to_string());
+            }
+        }
+        for k in graph.keys() {
+            for i in graph.keys() {
+                for j in graph.keys() {
+                    if let Some(i2k) = distances.get(i).unwrap().get(k) {
+                        if let Some(k2j) = distances.get(k).unwrap().get(j) {
+                            let alt_i2j = i2k + k2j;
+                            if distances
+                                .get(i)
+                                .unwrap()
+                                .get(j)
+                                .map_or(true, |i2j| *i2j > alt_i2j)
+                            {
+                                set_from_to(&mut distances, &i, &j, alt_i2j);
+                                let k_pred = predecessors.get(k).unwrap().get(j).cloned().unwrap();
+                                set_from_to(&mut predecessors, &i, &j, k_pred);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Self {
+            distances,
+            predecessors,
+        }
+    }
+
+    pub fn distance_between(&self, p1: &str, p2: &str) -> Option<usize> {
+        self.distances.get(p1).and_then(|ds| ds.get(p2)).copied()
+    }
+
+    pub fn path_between(&self, p1: &str, p2: &str) -> VecDeque<String> {
+        let mut result = VecDeque::new();
+        let p1_preds = self.predecessors.get(p1).unwrap();
+        result.push_front(p2.to_string());
+        while &result[0] != p1 {
+            result.push_front(p1_preds.get(&result[0]).cloned().unwrap())
+        }
+        result
+    }
+}
+
+fn set_from_to<V>(map: &mut HashMap<String, HashMap<String, V>>, from: &str, to: &str, value: V) {
+    match map.get_mut(from) {
+        Some(to_values) => {
+            to_values.insert(to.to_string(), value);
+        }
+        None => {
+            let mut to_values = HashMap::new();
+            to_values.insert(to.to_string(), value);
+            map.insert(from.to_string(), to_values);
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeSet, VecDeque};
 
     use itertools::Itertools;
 
-    use crate::{graph::AdjacencySets, search_iter::BfsIter};
+    use crate::{
+        graph::{AdjacencySets, ShortestPaths},
+        search_iter::BfsIter,
+    };
 
     #[test]
     fn graph_test() {
@@ -207,6 +295,98 @@ mod tests {
                 let is_eee = *start == "eee" || end == "eee";
                 assert!(no_eee_graph.are_connected(start, end) != is_eee);
             }
+        }
+    }
+
+    #[test]
+    fn test_shortest_paths() {
+        let test_input = ["7-8", "6-9,8", "1-4,6", "5-7,6,2", "9-2,4", "3-1", "8-3"];
+        let mut graph = AdjacencySets::default();
+        for connection in test_input.iter() {
+            let src_dest = connection.split('-').collect::<Vec<_>>();
+            for dest in src_dest[1].split(',') {
+                graph.connect2(src_dest[0], dest);
+            }
+        }
+
+        let shortest_paths = ShortestPaths::new(&graph);
+        let expected = vec![
+            ("1", "2", vec!["1", "6", "5", "2"]),
+            ("1", "3", vec!["1", "3"]),
+            ("1", "4", vec!["1", "4"]),
+            ("1", "5", vec!["1", "6", "5"]),
+            ("1", "6", vec!["1", "6"]),
+            ("1", "7", vec!["1", "6", "5", "7"]),
+            ("1", "8", vec!["1", "3", "8"]),
+            ("1", "9", vec!["1", "4", "9"]),
+            ("2", "1", vec!["2", "5", "6", "1"]),
+            ("2", "3", vec!["2", "5", "6", "1", "3"]),
+            ("2", "4", vec!["2", "9", "4"]),
+            ("2", "5", vec!["2", "5"]),
+            ("2", "6", vec!["2", "5", "6"]),
+            ("2", "7", vec!["2", "5", "7"]),
+            ("2", "8", vec!["2", "5", "6", "8"]),
+            ("2", "9", vec!["2", "9"]),
+            ("3", "1", vec!["3", "1"]),
+            ("3", "2", vec!["3", "1", "6", "5", "2"]),
+            ("3", "4", vec!["3", "1", "4"]),
+            ("3", "5", vec!["3", "1", "6", "5"]),
+            ("3", "6", vec!["3", "1", "6"]),
+            ("3", "7", vec!["3", "8", "7"]),
+            ("3", "8", vec!["3", "8"]),
+            ("3", "9", vec!["3", "1", "4", "9"]),
+            ("4", "1", vec!["4", "1"]),
+            ("4", "2", vec!["4", "9", "2"]),
+            ("4", "3", vec!["4", "1", "3"]),
+            ("4", "5", vec!["4", "1", "6", "5"]),
+            ("4", "6", vec!["4", "1", "6"]),
+            ("4", "7", vec!["4", "1", "6", "5", "7"]),
+            ("4", "8", vec!["4", "1", "3", "8"]),
+            ("4", "9", vec!["4", "9"]),
+            ("5", "1", vec!["5", "6", "1"]),
+            ("5", "2", vec!["5", "2"]),
+            ("5", "3", vec!["5", "6", "1", "3"]),
+            ("5", "4", vec!["5", "6", "1", "4"]),
+            ("5", "6", vec!["5", "6"]),
+            ("5", "7", vec!["5", "7"]),
+            ("5", "8", vec!["5", "6", "8"]),
+            ("5", "9", vec!["5", "2", "9"]),
+            ("6", "1", vec!["6", "1"]),
+            ("6", "2", vec!["6", "5", "2"]),
+            ("6", "3", vec!["6", "1", "3"]),
+            ("6", "4", vec!["6", "1", "4"]),
+            ("6", "5", vec!["6", "5"]),
+            ("6", "7", vec!["6", "5", "7"]),
+            ("6", "8", vec!["6", "8"]),
+            ("6", "9", vec!["6", "9"]),
+            ("7", "1", vec!["7", "5", "6", "1"]),
+            ("7", "2", vec!["7", "5", "2"]),
+            ("7", "3", vec!["7", "8", "3"]),
+            ("7", "4", vec!["7", "5", "6", "1", "4"]),
+            ("7", "5", vec!["7", "5"]),
+            ("7", "6", vec!["7", "5", "6"]),
+            ("7", "8", vec!["7", "8"]),
+            ("7", "9", vec!["7", "5", "2", "9"]),
+            ("8", "1", vec!["8", "3", "1"]),
+            ("8", "2", vec!["8", "6", "5", "2"]),
+            ("8", "3", vec!["8", "3"]),
+            ("8", "4", vec!["8", "3", "1", "4"]),
+            ("8", "5", vec!["8", "6", "5"]),
+            ("8", "6", vec!["8", "6"]),
+            ("8", "7", vec!["8", "7"]),
+            ("8", "9", vec!["8", "6", "9"]),
+            ("9", "1", vec!["9", "4", "1"]),
+            ("9", "2", vec!["9", "2"]),
+            ("9", "3", vec!["9", "4", "1", "3"]),
+            ("9", "4", vec!["9", "4"]),
+            ("9", "5", vec!["9", "2", "5"]),
+            ("9", "6", vec!["9", "6"]),
+            ("9", "7", vec!["9", "2", "5", "7"]),
+            ("9", "8", vec!["9", "6", "8"]),
+        ];
+        for (s, d, p) in expected.iter() {
+            let p = p.iter().map(|s| s.to_string()).collect::<VecDeque<_>>();
+            assert_eq!(shortest_paths.path_between(s, d), p);
         }
     }
 }
