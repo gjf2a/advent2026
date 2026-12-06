@@ -5,6 +5,7 @@ use advent2026::{Part, advent_main, grid::GridCharWorld, multidim::Position};
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         let gw = GridCharWorld::from_char_file(filename)?;
+        println!("width and height: {}, {}", gw.width(), gw.height());
         match part {
             Part::One => {
                 println!("{}", part1(&gw));
