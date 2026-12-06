@@ -62,7 +62,10 @@ impl AdjacencySets {
         let mut search = BfsIter::new(n1.to_string(), |node| {
             self.neighbors_of(&node).map(|n| n.to_string()).collect()
         });
-        search.by_ref().find(|n| n == n2).map(|f| search.path_back_from(&f))
+        search
+            .by_ref()
+            .find(|n| n == n2)
+            .map(|f| search.path_back_from(&f))
     }
 
     pub fn are_connected(&self, start: &str, end: &str) -> bool {
@@ -304,7 +307,6 @@ mod tests {
             }
         }
     }
-
 
     #[test]
     fn test_shortest_paths() {
