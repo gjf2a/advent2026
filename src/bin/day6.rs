@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use advent2026::{
-    Part, advent_main, all_lines, graph::AdjacencySets, grid::GridWorld, multidim::Position, search_iter::BfsIter,
+    Part, advent_main, all_lines, graph::AdjacencySets, grid::GridWorld, multidim::Position, pt, search_iter::BfsIter,
 };
 
 fn main() -> anyhow::Result<()> {
@@ -66,6 +66,14 @@ fn corners_from(graph: &AdjacencySets) -> Vec<String> {
 }
 
 fn grid_world_from(graph: &AdjacencySets) -> GridWorld<u64> {
+    // New algorithm
+    // * Find corners
+    // * Run BFS from the first corner until it finds any one of the others.
+    // * Seed the grid with the path back; call it the top row
+    // * For cell in each remaining row
+    //.  * Look upwards to the cell above
+    //.  * Fill the current cell with the only neighbor of the above cell not already in the grid
+    // * To aid in the above, create a set of all nodes that are in the grid
     let mut corners = corners_from(graph);
     let mut search = BfsIter::new(corners[0].clone(), |node| {
         graph.neighbors_of(node).map(|s| s.to_string()).collect()
@@ -75,18 +83,26 @@ fn grid_world_from(graph: &AdjacencySets) -> GridWorld<u64> {
     corners.sort_by_key(|k| depths.get(k));
     let bottom_right = corners[1].clone();
     let top_left = corners[2].clone();
-    let bottom_left = corners[3].clone();
     let width = depths.get(&top_left).unwrap() + 1;
     let height = depths.get(&bottom_right).unwrap() + 1;
-    let top_row = search.path_back_from(&top_left);
-    let bottom_row = graph.shortest_path(&bottom_left, &bottom_right).unwrap();
     let mut grid = GridWorld::new(width, height, 0);
-    for (x, (top, bottom)) in top_row.iter().zip(bottom_row.iter()).enumerate() {
-        for (y, node) in graph.shortest_path(bottom, top).unwrap().iter().enumerate() {
-            let p = Position::new([x as isize, y as isize]);
-            grid.set(p, node.parse::<u64>().unwrap());
+    let mut in_grid = HashSet::new();
+    for (x, cell) in search.path_back_from(&top_left).iter().enumerate() {
+        let value = cell.parse::<u64>().unwrap();
+        grid.set(pt!(x as isize, 0), value);
+        in_grid.insert(value);
+    }    
+
+    for y in 1..height {
+        for x in 0..width {
+            let up = pt!(x as isize, (y - 1) as isize);
+            let up_node = format!("{}", grid.value(up).unwrap());
+            let value = graph.neighbors_of(&up_node).map(|n| n.parse::<u64>().unwrap()).find(|n| !in_grid.contains(n)).unwrap();
+            grid.set(pt!(x as isize, y as isize), value);
+            in_grid.insert(value);
         }
     }
+
     grid
 }
 
