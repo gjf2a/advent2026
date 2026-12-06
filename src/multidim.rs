@@ -17,6 +17,13 @@ use crate::{all_lines, sub_abs};
 
 pub type Position = Point<isize, 2>;
 
+#[macro_export]
+macro_rules! pt {
+    ($x:expr, $y:expr) => {
+        Position::new([$x, $y])
+    };
+}
+
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub struct Point<N: NumType + Default, const S: usize> {
     coords: [N; S],
