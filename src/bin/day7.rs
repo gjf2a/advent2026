@@ -6,7 +6,8 @@ fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         match part {
             Part::One => {
-                todo!("No part 1 yet")
+                let part1 = part1(all_lines(filename)?);
+                println!("{part1}");
             }
             Part::Two => {
                 todo!("No part 2 yet")
@@ -22,13 +23,16 @@ fn part1<I: Iterator<Item = String>>(iter: I) -> Position {
         .filter(|s| s.is_ok())
         .map(|s| s.unwrap())
         .collect::<VecDeque<_>>();
-    let mut assignees = constraints.iter().map(|c| c.assignee()).collect::<HashSet<_>>();
     let mut points = HashMap::new();
+    let mut pushed_back = HashSet::new();
     while let Some(c) = constraints.pop_front() {
-        println!("Trying {c:?}");
-        if let Err(_) = c.add_to(&mut points) {
-            if c.dependents().iter().all(|d| assignees.contains(d)) {
-                constraints.push_back(c);
+        match c.add_to(&mut points) {
+            Ok(_) => pushed_back.clear(),
+            Err(_) => {
+                if !pushed_back.contains(&c) {
+                    constraints.push_back(c.clone());
+                    pushed_back.insert(c);
+                }
             }
         }
     }
