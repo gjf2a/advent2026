@@ -1,24 +1,35 @@
-use std::{collections::HashMap, str::FromStr};
+use std::{collections::{BTreeSet, HashMap}, str::FromStr};
 
-use advent2026::{Part, advent_main, all_lines, graph::AdjacencySets, multidim::Position};
+use advent2026::{Part, advent_main, all_lines, graph::AdjacencySets, multidim::Position, search_iter::BfsIter};
 
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         match part {
             Part::One => {
-                let part1 = dig(all_lines(filename)?, "SHOVEL").unwrap();
-                println!("{part1}");
+                let part1 = dig(all_lines(filename)?).unwrap();
+                println!("{:?}", part1.get("SHOVEL"));
             }
             Part::Two => {
-                let part2 = dig(all_lines(filename)?, "X").unwrap();
-                println!("{part2}");
+                let points = dig(all_lines(filename)?).unwrap();
+                let (constraint_graph, name2constraint) = build_constraint_graph(all_lines(filename)?);
+                let preconds = constraint_graph.reversed();
+                let mut x_needs = BTreeSet::new();
+                let mut searcher = BfsIter::new(format!("X"), |s| {
+                    x_needs.insert(s.clone());
+                    preconds.neighbors_of(&s).chain(constraint_graph.neighbors_of(&s)).map(|s| s.to_string()).collect()
+                });
+                searcher.by_ref().last();
+                println!("X needs: {x_needs:?}");
+                let needs_met = x_needs.iter().filter(|s| points.contains_key(*s)).collect::<Vec<_>>();
+                println!("needs with points: {needs_met:?}");
+                //println!("{part2}");
             }
         }
         Ok(())
     })
 }
 
-fn dig<I: Iterator<Item = String>>(iter: I, target: &str) -> Option<Position> {
+fn build_constraint_graph<I: Iterator<Item = String>>(iter: I) -> (AdjacencySets, HashMap<String, Constraint>) {
     let mut name2constraint = HashMap::new();
     let mut constraint_graph = AdjacencySets::default();
     for constraint in iter
@@ -30,7 +41,11 @@ fn dig<I: Iterator<Item = String>>(iter: I, target: &str) -> Option<Position> {
         }
         name2constraint.insert(constraint.assignee(), constraint);
     }
-    
+    (constraint_graph, name2constraint)
+}
+
+fn dig<I: Iterator<Item = String>>(iter: I) -> Option<HashMap<String,Position>> {
+    let (constraint_graph, name2constraint) = build_constraint_graph(iter);
     constraint_graph.topological_ordering().map(|ordering| {
         let mut points = HashMap::new();
         for key in ordering {
@@ -39,7 +54,7 @@ fn dig<I: Iterator<Item = String>>(iter: I, target: &str) -> Option<Position> {
             }
         }
         points
-    }).and_then(|points| points.get(target).copied())
+    })
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Hash)]
@@ -137,7 +152,7 @@ D is between E and B";
 
     #[test]
     fn test_part_1() {
-        let shovel = dig(EXAMPLE_1.lines().map(|s| s.to_string()), "SHOVEL");
-        assert_eq!(shovel, Some(pt!(10185, 13797)));
+        let shovel = dig(EXAMPLE_1.lines().map(|s| s.to_string())).unwrap();
+        assert_eq!(shovel.get("SHOVEL").copied(), Some(pt!(10185, 13797)));
     }
 }
