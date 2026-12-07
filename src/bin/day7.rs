@@ -1,0 +1,136 @@
+use std::{collections::{HashMap, HashSet, VecDeque}, str::FromStr};
+
+use advent2026::{Part, advent_main, all_lines, multidim::Position};
+
+fn main() -> anyhow::Result<()> {
+    advent_main(|filename, part, _| {
+        match part {
+            Part::One => {
+                todo!("No part 1 yet")
+            }
+            Part::Two => {
+                todo!("No part 2 yet")
+            }
+        }
+        Ok(())
+    })
+}
+
+fn part1<I: Iterator<Item = String>>(iter: I) -> Position {
+    let mut constraints = iter
+        .map(|s| s.parse::<Constraint>())
+        .filter(|s| s.is_ok())
+        .map(|s| s.unwrap())
+        .collect::<VecDeque<_>>();
+    let mut assignees = constraints.iter().map(|c| c.assignee()).collect::<HashSet<_>>();
+    let mut points = HashMap::new();
+    while let Some(c) = constraints.pop_front() {
+        println!("Trying {c:?}");
+        if let Err(_) = c.add_to(&mut points) {
+            if c.dependents().iter().all(|d| assignees.contains(d)) {
+                constraints.push_back(c);
+            }
+        }
+    }
+    points.get("SHOVEL").copied().unwrap()
+}
+
+#[derive(Clone, Eq, PartialEq, Debug, Hash)]
+enum Constraint {
+    At(String, Position),
+    Offset(String, Position, String),
+    Between(String, String, String),
+}
+
+impl FromStr for Constraint {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        if s.contains("is at") {
+            let parts = s.split(" is at ").collect::<Vec<_>>();
+            Ok(Self::At(parts[0].to_string(), parts[1].parse()?))
+        } else if s.contains("is between") {
+            let parts = s
+                .split(" is between ")
+                .flat_map(|s| s.split(" and "))
+                .collect::<Vec<_>>();
+            Ok(Self::Between(
+                parts[0].to_string(),
+                parts[1].to_string(),
+                parts[2].to_string(),
+            ))
+        } else if s.contains("is") && s.contains("from") {
+            let parts = s
+                .split(" is ")
+                .flat_map(|s| s.split(" from "))
+                .collect::<Vec<_>>();
+            Ok(Self::Offset(
+                parts[0].to_string(),
+                parts[1].parse()?,
+                parts[2].to_string(),
+            ))
+        } else {
+            anyhow::bail!("Unrecognized constraint: {s}")
+        }
+    }
+}
+
+impl Constraint {
+    fn add_to(&self, points: &mut HashMap<String, Position>) -> anyhow::Result<()> {
+        match self {
+            Constraint::At(name, point) => {
+                points.insert(name.clone(), *point);
+                Ok(())
+            }
+            Constraint::Offset(name, point, src) => {
+                let src = *points.get(src).ok_or(anyhow::anyhow!("Not there"))?;
+                points.insert(name.clone(), src + *point);
+                Ok(())
+            }
+            Constraint::Between(name, a, b) => {
+                let a = points.get(a).ok_or(anyhow::anyhow!("Not there"))?;
+                let b = points.get(b).ok_or(anyhow::anyhow!("Not there"))?;
+                points.insert(name.clone(), (*a + *b) / 2);
+                Ok(())
+            }
+        }
+    }
+
+    fn assignee(&self) -> String {
+        match self {
+            Constraint::At(s, _) => s.clone(),
+            Constraint::Offset(s, _, _) => s.clone(),
+            Constraint::Between(s, _, _) => s.clone(),
+        }
+    }
+
+    fn dependents(&self) -> Vec<String> {
+        match self {
+            Constraint::At(_, _) => vec![],
+            Constraint::Offset(_, _, src) => vec![src.clone()],
+            Constraint::Between(_, a, b) => vec![a.clone(), b.clone()],
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use advent2026::{multidim::Position, pt};
+
+    use crate::part1;
+
+    const EXAMPLE_1: &str = "A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B";
+
+    #[test]
+    fn test_part_1() {
+        let shovel = part1(EXAMPLE_1.lines().map(|s| s.to_string()));
+        assert_eq!(shovel, pt!(10185, 13797));
+    }
+}
