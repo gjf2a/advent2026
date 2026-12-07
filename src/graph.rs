@@ -1,6 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
-    iter::repeat,
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque}, iter::repeat,
 };
 
 use common_macros::b_tree_set;
@@ -72,11 +71,6 @@ impl AdjacencySets {
         self.graph.get(start).map_or(false, |set| set.contains(end))
     }
 
-    pub fn connect2(&mut self, start: &str, end: &str) {
-        self.connect(start, end);
-        self.connect(end, start);
-    }
-
     pub fn connect(&mut self, start: &str, end: &str) {
         match self.graph.get_mut(start) {
             None => {
@@ -89,12 +83,52 @@ impl AdjacencySets {
         }
     }
 
+    pub fn connect2(&mut self, start: &str, end: &str) {
+        self.connect(start, end);
+        self.connect(end, start);
+    }
+
+    pub fn disconnect(&mut self, start: &str, end: &str) {
+        if let Some(connections) = self.graph.get_mut(start) {
+            connections.remove(end);
+        }
+    }
+
+    pub fn disconnect2(&mut self, start: &str, end:  &str) {
+        self.disconnect(start, end);
+        self.disconnect(end, start);
+    }
+
     pub fn reversed(&self) -> Self {
         let mut result = AdjacencySets::default();
+        for key in self.keys() {
+            result.graph.insert(key.to_string(), BTreeSet::default());
+        }
         for (start, end) in self.pairs() {
             result.connect(end, start);
         }
         result
+    }
+
+    pub fn topological_ordering(&self) -> Option<Vec<String>> {
+        let mut awaiting = self.reversed();
+        let mut pending = awaiting.keys().filter(|k| awaiting.neighbors_of(k).count() == 0).map(|s| s.to_string()).collect::<VecDeque<_>>();
+        if pending.len() == 0 {
+            None
+        } else {
+            let mut result = vec![];
+            while let Some(key) = pending.pop_front() {
+                let outgoing = self.neighbors_of(&key).map(|s| s.to_string()).collect::<Vec<_>>();
+                for post in outgoing {
+                    awaiting.disconnect(&post, &key);
+                    if awaiting.neighbors_of(&post).count() == 0 {
+                        pending.push_back(post);
+                    }
+                }
+                result.push(key);
+            }
+            Some(result)
+        }
     }
 
     pub fn without(&self, node_to_remove: &str) -> Self {
