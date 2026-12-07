@@ -12,17 +12,27 @@ fn main() -> anyhow::Result<()> {
             Part::Two => {
                 let points = dig(all_lines(filename)?).unwrap();
                 let (constraint_graph, name2constraint) = build_constraint_graph(all_lines(filename)?);
-                let preconds = constraint_graph.reversed();
-                let mut x_needs = BTreeSet::new();
-                let mut searcher = BfsIter::new(format!("X"), |s| {
-                    x_needs.insert(s.clone());
-                    preconds.neighbors_of(&s).chain(constraint_graph.neighbors_of(&s)).map(|s| s.to_string()).collect()
-                });
-                searcher.by_ref().last();
-                println!("X needs: {x_needs:?}");
-                let needs_met = x_needs.iter().filter(|s| points.contains_key(*s)).collect::<Vec<_>>();
-                println!("needs with points: {needs_met:?}");
-                //println!("{part2}");
+                let num_missing_dependencies = name2constraint.iter()
+                    .filter(|(_,c)| match c { Constraint::Between(_, _, _) => true, _ => false} )
+                    .map(|(n, c)| {
+                    (n.clone(), c.depends_on().len() - c.depends_on().iter().filter(|s| points.contains_key(*s)).count())
+                }).collect::<HashMap<_,_>>();
+                for (k, n) in num_missing_dependencies.iter().filter(|(_,n)| **n == 1) {
+                    println!("{k}: {n}");
+                }
+                if false {
+                    let preconds = constraint_graph.reversed();
+                    let mut x_needs = BTreeSet::new();
+                    let mut searcher = BfsIter::new(format!("X"), |s| {
+                        x_needs.insert(s.clone());
+                        preconds.neighbors_of(&s).chain(constraint_graph.neighbors_of(&s)).map(|s| s.to_string()).collect()
+                    });
+                    searcher.by_ref().last();
+                    println!("X needs: {x_needs:?}");
+                    let needs_met = x_needs.iter().filter(|s| points.contains_key(*s)).collect::<Vec<_>>();
+                    println!("needs with points: {needs_met:?}");
+                    //println!("{part2}");
+                }
             }
         }
         Ok(())
