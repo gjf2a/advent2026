@@ -1,42 +1,45 @@
-use std::{collections::{HashMap, HashSet, VecDeque}, str::FromStr};
+use std::{collections::HashMap, str::FromStr};
 
-use advent2026::{Part, advent_main, all_lines, multidim::Position};
+use advent2026::{Part, advent_main, all_lines, graph::AdjacencySets, multidim::Position};
 
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         match part {
             Part::One => {
-                let part1 = part1(all_lines(filename)?);
+                let part1 = dig(all_lines(filename)?, "SHOVEL").unwrap();
                 println!("{part1}");
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                let part2 = dig(all_lines(filename)?, "X").unwrap();
+                println!("{part2}");
             }
         }
         Ok(())
     })
 }
 
-fn part1<I: Iterator<Item = String>>(iter: I) -> Position {
-    let mut constraints = iter
+fn dig<I: Iterator<Item = String>>(iter: I, target: &str) -> Option<Position> {
+    let mut name2constraint = HashMap::new();
+    let mut constraint_graph = AdjacencySets::default();
+    for constraint in iter
         .map(|s| s.parse::<Constraint>())
         .filter(|s| s.is_ok())
-        .map(|s| s.unwrap())
-        .collect::<VecDeque<_>>();
-    let mut points = HashMap::new();
-    let mut pushed_back = HashSet::new();
-    while let Some(c) = constraints.pop_front() {
-        match c.add_to(&mut points) {
-            Ok(_) => pushed_back.clear(),
-            Err(_) => {
-                if !pushed_back.contains(&c) {
-                    constraints.push_back(c.clone());
-                    pushed_back.insert(c);
-                }
+        .map(|s| s.unwrap()) {
+        for precond in constraint.depends_on() {
+            constraint_graph.connect(&precond, &constraint.assignee());
+        }
+        name2constraint.insert(constraint.assignee(), constraint);
+    }
+    
+    constraint_graph.topological_ordering().map(|ordering| {
+        let mut points = HashMap::new();
+        for key in ordering {
+            if let Some(constraint) = name2constraint.get(&key) {
+                if let Err(_) = constraint.add_to(&mut points) {}
             }
         }
-    }
-    points.get("SHOVEL").copied().unwrap()
+        points
+    }).and_then(|points| points.get(target).copied())
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Hash)]
@@ -108,7 +111,7 @@ impl Constraint {
         }
     }
 
-    fn dependents(&self) -> Vec<String> {
+    fn depends_on(&self) -> Vec<String> {
         match self {
             Constraint::At(_, _) => vec![],
             Constraint::Offset(_, _, src) => vec![src.clone()],
@@ -121,7 +124,7 @@ impl Constraint {
 mod tests {
     use advent2026::{multidim::Position, pt};
 
-    use crate::part1;
+    use crate::dig;
 
     const EXAMPLE_1: &str = "A is at 10606,13707
 B is +17,-161 from A
@@ -134,7 +137,7 @@ D is between E and B";
 
     #[test]
     fn test_part_1() {
-        let shovel = part1(EXAMPLE_1.lines().map(|s| s.to_string()));
-        assert_eq!(shovel, pt!(10185, 13797));
+        let shovel = dig(EXAMPLE_1.lines().map(|s| s.to_string()), "SHOVEL");
+        assert_eq!(shovel, Some(pt!(10185, 13797)));
     }
 }
