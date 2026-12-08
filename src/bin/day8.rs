@@ -11,7 +11,7 @@ fn main() -> anyhow::Result<()> {
                 println!("{}", spec.extract_password());
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                println!("{}", spec.extract_insane_password());
             }
         }
         Ok(())
@@ -36,6 +36,11 @@ impl Spec {
             i += 1;
         }
         (&src[self.start..(self.start + self.len)]).to_string()
+    }
+
+    fn extract_insane_password(&self) -> String {
+        let start = self.start + 100000000000000;
+        todo!();
     }
 }
 
@@ -74,5 +79,11 @@ Password length: 8";
     fn test_part_1() {
         let spec = EXAMPLE_1.parse::<Spec>().unwrap();
         assert_eq!(spec.extract_password(), "dceacbed");
+    }
+
+    #[test]
+    fn test_part_2() {
+        let spec = EXAMPLE_1.parse::<Spec>().unwrap();
+        assert_eq!(spec.extract_insane_password(), "edebcaac");
     }
 }
