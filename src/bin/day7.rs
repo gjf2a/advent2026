@@ -20,6 +20,29 @@ fn main() -> anyhow::Result<()> {
                 for (k, n) in num_missing_dependencies.iter().filter(|(_,n)| **n == 1) {
                     println!("{k}: {n}");
                 }
+                
+                let partially_ready = name2constraint.iter()
+                    .filter_map(|(_,c)| {
+                        match c {
+                            Constraint::Between(goal, a, b) => {
+                                let ap = points.get(a);
+                                let bp = points.get(b);
+                                if ap.is_some() && bp.is_none() {
+                                    Some((goal.clone(), format!("{a}:\t{}", ap.unwrap()), format!("{b} unknown")))
+                                } else if ap.is_none() && bp.is_some() {
+                                    Some((goal.clone(), format!("{b}:\t{}", bp.unwrap()), format!("{a} unknown")))
+                                } else {
+                                    None
+                                }
+                            }
+                            _ => None
+                        }
+                    }).collect::<Vec<_>>();
+                for (target, known, unknown) in partially_ready {
+                    let helped_by_another = num_missing_dependencies.get(&unknown).map_or(false, |v| *v == 1);
+                    println!("{target}\t{known}\t{unknown};\thelped_by_another: {helped_by_another};\tunknown; {:?}", num_missing_dependencies.get(&unknown));
+                }
+                
                 if false {
                     let preconds = constraint_graph.reversed();
                     let mut x_needs = BTreeSet::new();
