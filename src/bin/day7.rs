@@ -1,4 +1,7 @@
-use std::{collections::{HashMap, HashSet, VecDeque}, str::FromStr};
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    str::FromStr,
+};
 
 use advent2026::{Part, advent_main, all_lines, multidim::Position};
 
@@ -22,7 +25,10 @@ fn part1<I: Iterator<Item = String>>(iter: I) -> Position {
         .filter(|s| s.is_ok())
         .map(|s| s.unwrap())
         .collect::<VecDeque<_>>();
-    let mut assignees = constraints.iter().map(|c| c.assignee()).collect::<HashSet<_>>();
+    let mut assignees = constraints
+        .iter()
+        .map(|c| c.assignee())
+        .collect::<HashSet<_>>();
     let mut points = HashMap::new();
     while let Some(c) = constraints.pop_front() {
         println!("Trying {c:?}");

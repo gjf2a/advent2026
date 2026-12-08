@@ -29,7 +29,7 @@ impl Spec {
         let mut src = self.seed.clone();
         let mut i = 1;
         while src.len() < self.start + self.len {
-            let new_chars = (&src[(i - 1)..(2*i - 1)]).to_string();
+            let new_chars = (&src[(i - 1)..(2 * i - 1)]).to_string();
             for c in new_chars.chars().rev() {
                 src.push(c);
             }
@@ -47,12 +47,19 @@ impl FromStr for Spec {
         let seed = parse_after(&parts[0], 1)?;
         let start = parse_after(&parts[1], 2)?.parse::<usize>()?;
         let len = parse_after(&parts[2], 2)?.parse::<usize>()?;
-        Ok(Self {seed: seed.to_string(), start: start - 1, len})
+        Ok(Self {
+            seed: seed.to_string(),
+            start: start - 1,
+            len,
+        })
     }
 }
 
 fn parse_after(s: &str, num_skip: usize) -> anyhow::Result<&str> {
-    s.split_whitespace().skip(num_skip).next().ok_or(anyhow::anyhow!("oops"))
+    s.split_whitespace()
+        .skip(num_skip)
+        .next()
+        .ok_or(anyhow::anyhow!("oops"))
 }
 
 #[cfg(test)]
