@@ -1,44 +1,70 @@
-use std::{
-    collections::{HashMap, HashSet, VecDeque},
-    str::FromStr,
-};
+use std::{collections::{BTreeSet, HashMap}, str::FromStr};
 
-use advent2026::{Part, advent_main, all_lines, multidim::Position};
+use advent2026::{Part, advent_main, all_lines, graph::AdjacencySets, multidim::Position, search_iter::BfsIter};
 
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
         match part {
             Part::One => {
-                todo!("No part 1 yet")
+                let part1 = dig(all_lines(filename)?).unwrap();
+                println!("{:?}", part1.get("SHOVEL"));
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                let points = dig(all_lines(filename)?).unwrap();
+                let (constraint_graph, name2constraint) = build_constraint_graph(all_lines(filename)?);
+                let num_missing_dependencies = name2constraint.iter()
+                    .filter(|(_,c)| match c { Constraint::Between(_, _, _) => true, _ => false} )
+                    .map(|(n, c)| {
+                    (n.clone(), c.depends_on().len() - c.depends_on().iter().filter(|s| points.contains_key(*s)).count())
+                }).collect::<HashMap<_,_>>();
+                for (k, n) in num_missing_dependencies.iter().filter(|(_,n)| **n == 1) {
+                    println!("{k}: {n}");
+                }
+                if false {
+                    let preconds = constraint_graph.reversed();
+                    let mut x_needs = BTreeSet::new();
+                    let mut searcher = BfsIter::new(format!("X"), |s| {
+                        x_needs.insert(s.clone());
+                        preconds.neighbors_of(&s).chain(constraint_graph.neighbors_of(&s)).map(|s| s.to_string()).collect()
+                    });
+                    searcher.by_ref().last();
+                    println!("X needs: {x_needs:?}");
+                    let needs_met = x_needs.iter().filter(|s| points.contains_key(*s)).collect::<Vec<_>>();
+                    println!("needs with points: {needs_met:?}");
+                    //println!("{part2}");
+                }
             }
         }
         Ok(())
     })
 }
 
-fn part1<I: Iterator<Item = String>>(iter: I) -> Position {
-    let mut constraints = iter
+fn build_constraint_graph<I: Iterator<Item = String>>(iter: I) -> (AdjacencySets, HashMap<String, Constraint>) {
+    let mut name2constraint = HashMap::new();
+    let mut constraint_graph = AdjacencySets::default();
+    for constraint in iter
         .map(|s| s.parse::<Constraint>())
         .filter(|s| s.is_ok())
-        .map(|s| s.unwrap())
-        .collect::<VecDeque<_>>();
-    let mut assignees = constraints
-        .iter()
-        .map(|c| c.assignee())
-        .collect::<HashSet<_>>();
-    let mut points = HashMap::new();
-    while let Some(c) = constraints.pop_front() {
-        println!("Trying {c:?}");
-        if let Err(_) = c.add_to(&mut points) {
-            if c.dependents().iter().all(|d| assignees.contains(d)) {
-                constraints.push_back(c);
+        .map(|s| s.unwrap()) {
+        for precond in constraint.depends_on() {
+            constraint_graph.connect(&precond, &constraint.assignee());
+        }
+        name2constraint.insert(constraint.assignee(), constraint);
+    }
+    (constraint_graph, name2constraint)
+}
+
+fn dig<I: Iterator<Item = String>>(iter: I) -> Option<HashMap<String,Position>> {
+    let (constraint_graph, name2constraint) = build_constraint_graph(iter);
+    constraint_graph.topological_ordering().map(|ordering| {
+        let mut points = HashMap::new();
+        for key in ordering {
+            if let Some(constraint) = name2constraint.get(&key) {
+                if let Err(_) = constraint.add_to(&mut points) {}
             }
         }
-    }
-    points.get("SHOVEL").copied().unwrap()
+        points
+    })
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Hash)]
@@ -110,7 +136,7 @@ impl Constraint {
         }
     }
 
-    fn dependents(&self) -> Vec<String> {
+    fn depends_on(&self) -> Vec<String> {
         match self {
             Constraint::At(_, _) => vec![],
             Constraint::Offset(_, _, src) => vec![src.clone()],
@@ -123,7 +149,7 @@ impl Constraint {
 mod tests {
     use advent2026::{multidim::Position, pt};
 
-    use crate::part1;
+    use crate::dig;
 
     const EXAMPLE_1: &str = "A is at 10606,13707
 B is +17,-161 from A
@@ -136,7 +162,7 @@ D is between E and B";
 
     #[test]
     fn test_part_1() {
-        let shovel = part1(EXAMPLE_1.lines().map(|s| s.to_string()));
-        assert_eq!(shovel, pt!(10185, 13797));
+        let shovel = dig(EXAMPLE_1.lines().map(|s| s.to_string())).unwrap();
+        assert_eq!(shovel.get("SHOVEL").copied(), Some(pt!(10185, 13797)));
     }
 }
