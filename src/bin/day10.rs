@@ -23,22 +23,38 @@ fn part1(worlds: &ManyWorlds<char>) -> usize {
     worlds.worlds().iter().map(|w| min_instructions_to_shelters(w)).product()
 }
 
-#[derive(Clone, Eq, PartialEq, Hash)]
+#[derive(Clone, Eq, PartialEq, Hash, Debug)]
 struct Node {
     robots: Vec<Position>,
     shelters: Vec<Position>,
 }
 
 impl Node {
+    fn new(world: &GridCharWorld) -> Self {
+        Self {
+            robots: world.position_value_iter().filter(|(_, v)| *v == '@').map(|(p, _)| p).collect(),
+            shelters: world.position_value_iter().filter(|(_, v)| *v == 'S').map(|(p, _)| p).collect(),
+        }
+    }
+
     fn done(&self) -> bool {
         self.robots == self.shelters
     }
 
     fn successors(&self, world: &GridCharWorld) -> Vec<Node> {
         let mut result = vec![];
-        for robot in self.robots.iter() {
-            for dir in all::<ManhattanDir>() {
-                let n = dir.neighbor(robot);
+        for (i, robot) in self.robots.iter().enumerate() {
+            if !self.shelters.contains(robot) {
+                for dir in all::<ManhattanDir>() {
+                    let n = dir.neighbor(robot);
+                    if let Some(v) = world.value(&n) {
+                        if v != '#' && !self.robots.contains(&n) {
+                            let mut next = self.clone();
+                            next.robots[i] = n;
+                            result.push(next);
+                        }
+                    }
+                }
             }
         }
         result
@@ -46,6 +62,13 @@ impl Node {
 }
 
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
+    let mut iter = BfsIter::new(Node::new(world), |n| n.successors(world));
+    if let Some(n) = iter.by_ref().find(|n| n.done()) {
+        iter.path_back_from(&n).len() - 1
+    } else {
+        panic!("oops");
+    }
+    /* 
     let mut iter = BfsIter::new(world.clone(), |w| {
         let mut successors = vec![];
         for (robot, _) in w.position_value_iter().filter(|(_, v)| *v == '@') {
@@ -75,6 +98,7 @@ fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
     } else {
         panic!("oops");
     }
+    */
 }
 
 #[cfg(test)]
