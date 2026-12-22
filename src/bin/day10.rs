@@ -12,7 +12,7 @@ fn main() -> anyhow::Result<()> {
         let worlds = file_str.parse::<ManyWorlds<char>>()?;
         match part {
             Part::One => {
-                todo!("No part 1 yet")
+                println!("{}", part1(&worlds));
             }
             Part::Two => {
                 todo!("No part 2 yet")
@@ -22,41 +22,37 @@ fn main() -> anyhow::Result<()> {
     })
 }
 
+fn part1(worlds: &ManyWorlds<char>) -> usize {
+    worlds.worlds().iter().map(|w| min_instructions_to_shelters(w)).product()
+}
+
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
     let mut iter = BfsIter::new(world.clone(), |w| {
-        println!("popping\n{w}\n");
         let mut successors = vec![];
         for (robot, _) in w.position_value_iter().filter(|(_, v)| *v == '@') {
             for dir in all::<ManhattanDir>() {
                 let n = dir.neighbor(robot);
-                //assert!(n != robot);
                 if let Some(v) = w.value(n) {
                     if v == '.' {
                         let mut next = w.clone();
-                        //next.swap(n, robot);
-                        next.set(robot, '.');
-                        next.set(n, '@');
-                        println!("Pushing...\n{next}");
-                        assert!(next != *w);
+                        next.swap(n, robot);
                         successors.push(next);
                     } else if v == 'S' {
                         let mut next = w.clone();
                         next.set(robot, '.');
                         next.set(n, 'H');
-                        println!("Pushing...\n{next}");
                         successors.push(next);
                     }
                 }
             }
         }
-        println!("# successors: {}", successors.len());
         successors
     });
     if let Some(w) = iter
         .by_ref()
         .find(|n| n.position_value_iter().filter(|(_, c)| *c == '@').count() == 0)
     {
-        iter.path_back_from(&w).len()
+        iter.path_back_from(&w).len() - 1
     } else {
         panic!("oops");
     }
