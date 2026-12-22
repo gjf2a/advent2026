@@ -76,6 +76,26 @@ impl FromStr for GridCharWorld {
     }
 }
 
+pub struct ManyWorlds<V>(Vec<GridWorld<V>>);
+
+impl<V> ManyWorlds<V> {
+    pub fn worlds(&self) -> &Vec<GridWorld<V>> {
+        &self.0
+    }
+}
+
+impl FromStr for ManyWorlds<char> {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(ManyWorlds(
+            s.split("\n\n")
+                .map(|s| s.parse::<GridCharWorld>())
+                .collect::<Result<Vec<_>, _>>()?,
+        ))
+    }
+}
+
 impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
     pub fn from_file<F: Fn(char) -> V>(filename: &str, reader: F) -> anyhow::Result<Self> {
         let map = to_map(filename, reader)?;
