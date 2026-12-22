@@ -1,5 +1,6 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap, VecDeque}, iter::repeat,
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+    iter::repeat,
 };
 
 use common_macros::b_tree_set;
@@ -94,7 +95,7 @@ impl AdjacencySets {
         }
     }
 
-    pub fn disconnect2(&mut self, start: &str, end:  &str) {
+    pub fn disconnect2(&mut self, start: &str, end: &str) {
         self.disconnect(start, end);
         self.disconnect(end, start);
     }
@@ -112,13 +113,20 @@ impl AdjacencySets {
 
     pub fn topological_ordering(&self) -> Option<Vec<String>> {
         let mut awaiting = self.reversed();
-        let mut pending = awaiting.keys().filter(|k| awaiting.neighbors_of(k).count() == 0).map(|s| s.to_string()).collect::<VecDeque<_>>();
+        let mut pending = awaiting
+            .keys()
+            .filter(|k| awaiting.neighbors_of(k).count() == 0)
+            .map(|s| s.to_string())
+            .collect::<VecDeque<_>>();
         if pending.len() == 0 {
             None
         } else {
             let mut result = vec![];
             while let Some(key) = pending.pop_front() {
-                let outgoing = self.neighbors_of(&key).map(|s| s.to_string()).collect::<Vec<_>>();
+                let outgoing = self
+                    .neighbors_of(&key)
+                    .map(|s| s.to_string())
+                    .collect::<Vec<_>>();
                 for post in outgoing {
                     awaiting.disconnect(&post, &key);
                     if awaiting.neighbors_of(&post).count() == 0 {

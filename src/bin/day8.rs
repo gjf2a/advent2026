@@ -40,7 +40,9 @@ impl Spec {
 
     fn extract_insane_password(&self) -> String {
         let start = self.start + 100_000_000_000_000;
-        (start..(start + self.len)).map(|i| self.char_at(i)).collect()
+        (start..(start + self.len))
+            .map(|i| self.char_at(i))
+            .collect()
     }
 
     fn char_at(&self, i: usize) -> char {

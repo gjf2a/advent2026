@@ -1,6 +1,11 @@
-use std::{collections::{BTreeSet, HashMap}, str::FromStr};
+use std::{
+    collections::{BTreeSet, HashMap},
+    str::FromStr,
+};
 
-use advent2026::{Part, advent_main, all_lines, graph::AdjacencySets, multidim::Position, search_iter::BfsIter};
+use advent2026::{
+    Part, advent_main, all_lines, graph::AdjacencySets, multidim::Position, search_iter::BfsIter,
+};
 
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
@@ -11,13 +16,26 @@ fn main() -> anyhow::Result<()> {
             }
             Part::Two => {
                 let points = dig(all_lines(filename)?).unwrap();
-                let (constraint_graph, name2constraint) = build_constraint_graph(all_lines(filename)?);
-                let num_missing_dependencies = name2constraint.iter()
-                    .filter(|(_,c)| match c { Constraint::Between(_, _, _) => true, _ => false} )
+                let (constraint_graph, name2constraint) =
+                    build_constraint_graph(all_lines(filename)?);
+                let num_missing_dependencies = name2constraint
+                    .iter()
+                    .filter(|(_, c)| match c {
+                        Constraint::Between(_, _, _) => true,
+                        _ => false,
+                    })
                     .map(|(n, c)| {
-                    (n.clone(), c.depends_on().len() - c.depends_on().iter().filter(|s| points.contains_key(*s)).count())
-                }).collect::<HashMap<_,_>>();
-                for (k, n) in num_missing_dependencies.iter().filter(|(_,n)| **n == 1) {
+                        (
+                            n.clone(),
+                            c.depends_on().len()
+                                - c.depends_on()
+                                    .iter()
+                                    .filter(|s| points.contains_key(*s))
+                                    .count(),
+                        )
+                    })
+                    .collect::<HashMap<_, _>>();
+                for (k, n) in num_missing_dependencies.iter().filter(|(_, n)| **n == 1) {
                     println!("{k}: {n}");
                 }
                 if false {
@@ -25,11 +43,18 @@ fn main() -> anyhow::Result<()> {
                     let mut x_needs = BTreeSet::new();
                     let mut searcher = BfsIter::new(format!("X"), |s| {
                         x_needs.insert(s.clone());
-                        preconds.neighbors_of(&s).chain(constraint_graph.neighbors_of(&s)).map(|s| s.to_string()).collect()
+                        preconds
+                            .neighbors_of(&s)
+                            .chain(constraint_graph.neighbors_of(&s))
+                            .map(|s| s.to_string())
+                            .collect()
                     });
                     searcher.by_ref().last();
                     println!("X needs: {x_needs:?}");
-                    let needs_met = x_needs.iter().filter(|s| points.contains_key(*s)).collect::<Vec<_>>();
+                    let needs_met = x_needs
+                        .iter()
+                        .filter(|s| points.contains_key(*s))
+                        .collect::<Vec<_>>();
                     println!("needs with points: {needs_met:?}");
                     //println!("{part2}");
                 }
@@ -39,13 +64,16 @@ fn main() -> anyhow::Result<()> {
     })
 }
 
-fn build_constraint_graph<I: Iterator<Item = String>>(iter: I) -> (AdjacencySets, HashMap<String, Constraint>) {
+fn build_constraint_graph<I: Iterator<Item = String>>(
+    iter: I,
+) -> (AdjacencySets, HashMap<String, Constraint>) {
     let mut name2constraint = HashMap::new();
     let mut constraint_graph = AdjacencySets::default();
     for constraint in iter
         .map(|s| s.parse::<Constraint>())
         .filter(|s| s.is_ok())
-        .map(|s| s.unwrap()) {
+        .map(|s| s.unwrap())
+    {
         for precond in constraint.depends_on() {
             constraint_graph.connect(&precond, &constraint.assignee());
         }
@@ -54,7 +82,7 @@ fn build_constraint_graph<I: Iterator<Item = String>>(iter: I) -> (AdjacencySets
     (constraint_graph, name2constraint)
 }
 
-fn dig<I: Iterator<Item = String>>(iter: I) -> Option<HashMap<String,Position>> {
+fn dig<I: Iterator<Item = String>>(iter: I) -> Option<HashMap<String, Position>> {
     let (constraint_graph, name2constraint) = build_constraint_graph(iter);
     constraint_graph.topological_ordering().map(|ordering| {
         let mut points = HashMap::new();
