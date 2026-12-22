@@ -10,7 +10,7 @@ fn main() -> anyhow::Result<()> {
         let grid = GridCharWorld::from_char_file(filename)?;
         match part {
             Part::One => {
-                let end = Part1Iterator {grid: Some(grid)}.last().unwrap();
+                let end = Part1Iterator { grid: Some(grid) }.last().unwrap();
                 println!("{}", print_time(&end));
             }
             Part::Two => {
@@ -22,20 +22,22 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn print_time(grid: &GridCharWorld) -> u64 {
-    grid.position_value_iter().map(|(p, v)| {
-        let base_time = match v {
-            '.' | '#' => 0,
-            '|' => 2,
-            '-' => 3,
-            'F' => 5,
-            '7' => 7,
-            'L' => 11,
-            'J' => 13,
-            _ => panic!("oops! {v}"),
-        };
-        let position_factor = (p[0] * 1000 + p[1] + 1) as u64;
-        base_time * position_factor
-    }).sum()
+    grid.position_value_iter()
+        .map(|(p, v)| {
+            let base_time = match v {
+                '.' | '#' => 0,
+                '|' => 2,
+                '-' => 3,
+                'F' => 5,
+                '7' => 7,
+                'L' => 11,
+                'J' => 13,
+                _ => panic!("oops! {v}"),
+            };
+            let position_factor = (p[0] * 1000 + p[1] + 1) as u64;
+            base_time * position_factor
+        })
+        .sum()
 }
 
 struct Part1Iterator {
