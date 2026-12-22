@@ -26,7 +26,7 @@ fn part1(gw: &GridCharWorld) -> usize {
 }
 
 fn hashtag(p: Position, gw: &GridCharWorld) -> bool {
-    gw.value(p).map_or(false, |v| v == '#')
+    gw.value(&p).map_or(false, |v| v == '#')
 }
 
 fn square_sizes_anchored_at(p: Position, gw: &GridCharWorld) -> Vec<isize> {

@@ -54,7 +54,7 @@ impl Iterator for Part1Iterator {
             for (p, v) in prev_grid.position_value_iter() {
                 if v == '.' {
                     if let Some(new_tile) = new_tile_for(&p, prev_grid) {
-                        new_grid.set(p, new_tile);
+                        new_grid.set(&p, new_tile);
                     }
                 }
             }
@@ -77,9 +77,9 @@ enum NeighborState {
 
 impl NeighborState {
     fn new(start: &Position, dir: ManhattanDir, world: &GridCharWorld) -> Self {
-        assert_eq!(world.value(*start).unwrap(), '.');
-        let neighbor = dir.neighbor(*start);
-        match world.value(neighbor) {
+        assert_eq!(world.value(start).unwrap(), '.');
+        let neighbor = dir.neighbor(start);
+        match world.value(&neighbor) {
             None => Self::Blocked,
             Some(c) => match c {
                 '.' => Self::None,
@@ -115,7 +115,7 @@ impl NeighborState {
 }
 
 fn new_tile_for(p: &Position, world: &GridCharWorld) -> Option<char> {
-    assert_eq!(world.value(*p).unwrap(), '.');
+    assert_eq!(world.value(p).unwrap(), '.');
     let blocked: Vec<ManhattanDir> = all::<ManhattanDir>()
         .filter(|dir| NeighborState::new(p, *dir, world) == NeighborState::Blocked)
         .collect();

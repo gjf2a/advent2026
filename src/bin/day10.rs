@@ -1,8 +1,5 @@
 use advent2026::{
-    Part, advent_main,
-    grid::{GridCharWorld, ManyWorlds},
-    multidim::{DirType, ManhattanDir},
-    search_iter::BfsIter,
+    Part, advent_main, grid::{GridCharWorld, ManyWorlds}, multidim::{DirType, ManhattanDir, Position}, search_iter::BfsIter,
 };
 use enum_iterator::all;
 
@@ -26,21 +23,43 @@ fn part1(worlds: &ManyWorlds<char>) -> usize {
     worlds.worlds().iter().map(|w| min_instructions_to_shelters(w)).product()
 }
 
+#[derive(Clone, Eq, PartialEq, Hash)]
+struct Node {
+    robots: Vec<Position>,
+    shelters: Vec<Position>,
+}
+
+impl Node {
+    fn done(&self) -> bool {
+        self.robots == self.shelters
+    }
+
+    fn successors(&self, world: &GridCharWorld) -> Vec<Node> {
+        let mut result = vec![];
+        for robot in self.robots.iter() {
+            for dir in all::<ManhattanDir>() {
+                let n = dir.neighbor(robot);
+            }
+        }
+        result
+    }
+}
+
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
     let mut iter = BfsIter::new(world.clone(), |w| {
         let mut successors = vec![];
         for (robot, _) in w.position_value_iter().filter(|(_, v)| *v == '@') {
             for dir in all::<ManhattanDir>() {
-                let n = dir.neighbor(robot);
-                if let Some(v) = w.value(n) {
+                let n = dir.neighbor(&robot);
+                if let Some(v) = w.value(&n) {
                     if v == '.' {
                         let mut next = w.clone();
-                        next.swap(n, robot);
+                        next.swap(&n, &robot);
                         successors.push(next);
                     } else if v == 'S' {
                         let mut next = w.clone();
-                        next.set(robot, '.');
-                        next.set(n, 'H');
+                        next.set(&robot, '.');
+                        next.set(&n, 'H');
                         successors.push(next);
                     }
                 }

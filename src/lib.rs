@@ -112,7 +112,7 @@ mod tests {
         );
 
         let neighbors = all::<Dir>()
-            .map(|d| d.neighbor(Position::from_isize((4, 4))))
+            .map(|d| d.neighbor(&Position::from_isize((4, 4))))
             .map(|p| (p[0], p[1]))
             .collect::<Vec<(isize, isize)>>();
         let targets = vec![
@@ -128,11 +128,11 @@ mod tests {
         assert_eq!(neighbors, targets);
 
         let mut p = Position::from_isize((3, 2));
-        p = Dir::Nw.neighbor(p);
+        p = Dir::Nw.neighbor(&p);
         assert_eq!(p, Position::from_isize((2, 1)));
-        p = Dir::Se.neighbor(p);
+        p = Dir::Se.neighbor(&p);
         assert_eq!(p, Position::from_isize((3, 2)));
-        assert_eq!(Dir::Ne.neighbor(p), Position::from_isize((4, 1)));
+        assert_eq!(Dir::Ne.neighbor(&p), Position::from_isize((4, 1)));
 
         let ps: Vec<Position> = RowMajorPositionIterator::new(2, 3).collect();
         let targets = [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)];
@@ -152,9 +152,9 @@ mod tests {
     fn test_manhattan() {
         let p = Position::default();
         for (d, (x, y)) in all::<ManhattanDir>().zip([(0, -1), (1, 0), (0, 1), (-1, 0)].iter()) {
-            let next = d.neighbor(p);
+            let next = d.neighbor(&p);
             assert_eq!(next, Position::from_isize((*x, *y)));
-            let inverse = d.inverse().neighbor(next);
+            let inverse = d.inverse().neighbor(&next);
             assert_eq!(inverse, p);
         }
 

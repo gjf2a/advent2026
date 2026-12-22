@@ -238,7 +238,7 @@ mod tests {
         println!("Starting BFS");
         let mut searcher = BfsIter::new(start, |n| {
             all::<ManhattanDir>()
-                .map(move |d| d.neighbor(*n))
+                .map(move |d| d.neighbor(n))
                 .filter(|p| start.manhattan_distance(p) <= max_dist)
                 .collect()
         });
@@ -261,7 +261,7 @@ mod tests {
         println!("Starting BFS");
         let mut searcher = PrioritySearchIter::dijkstra(start, |n| {
             all::<ManhattanDir>()
-                .map(|d| d.neighbor(*n))
+                .map(|d| d.neighbor(n))
                 .filter(|p| p.manhattan_distance(&start) <= max_dist)
                 .map(|p| (p, 1))
                 .collect()
@@ -293,8 +293,8 @@ mod tests {
             start,
             |p| {
                 all::<ManhattanDir>()
-                    .map(|d| d.neighbor(*p))
-                    .filter(|c| maze.value(*c).map_or(false, |v| v == '.'))
+                    .map(|d| d.neighbor(p))
+                    .filter(|c| maze.value(c).map_or(false, |v| v == '.'))
                     .map(|p| (p, 1))
                     .collect()
             },

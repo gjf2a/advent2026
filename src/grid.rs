@@ -138,14 +138,14 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
         }
     }
 
-    pub fn at_edge(&self, p: Position) -> bool {
+    pub fn at_edge(&self, p: &Position) -> bool {
         p[0] == 0
             || p[1] == 0
             || p[0] == self.width() as isize - 1
             || p[1] == self.height() as isize - 1
     }
 
-    pub fn in_bounds(&self, p: Position) -> bool {
+    pub fn in_bounds(&self, p: &Position) -> bool {
         p[0] >= 0 && p[0] < self.width as isize && p[1] >= 0 && p[1] < self.height as isize
     }
 
@@ -157,14 +157,14 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
         self.height
     }
 
-    pub fn value(&self, p: Position) -> Option<V> {
+    pub fn value(&self, p: &Position) -> Option<V> {
         self.get(p[0] as usize, p[1] as usize)
     }
 
-    pub fn values_from<D: DirType>(&self, p: Position, dir: D, num_values: usize) -> Vec<V> {
+    pub fn values_from<D: DirType>(&self, p: &Position, dir: D, num_values: usize) -> Vec<V> {
         dir.iter_from(p)
             .take(num_values)
-            .map(|p| self.value(p))
+            .map(|p| self.value(&p))
             .take_while(|v| v.is_some())
             .map(|v| v.unwrap())
             .collect()
@@ -174,13 +174,13 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
         self.map.get(col).and_then(|c| c.get(row).copied())
     }
 
-    pub fn set(&mut self, p: Position, value: V) {
+    pub fn set(&mut self, p: &Position, value: V) {
         if self.in_bounds(p) {
             self.map[p[0] as usize][p[1] as usize] = value;
         }
     }
 
-    pub fn swap(&mut self, p1: Position, p2: Position) {
+    pub fn swap(&mut self, p1: &Position, p2: &Position) {
         if let Some(v1) = self.value(p1) {
             if let Some(v2) = self.value(p2) {
                 self.set(p1, v2);
@@ -194,7 +194,7 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
     }
 
     pub fn position_value_iter(&self) -> impl Iterator<Item = (Position, V)> {
-        RowMajorPositionIterator::new(self.width, self.height).map(|p| (p, self.value(p).unwrap()))
+        RowMajorPositionIterator::new(self.width, self.height).map(|p| (p, self.value(&p).unwrap()))
     }
 
     pub fn ring_iter(&self) -> RingIterator {
@@ -207,7 +207,7 @@ impl<V: Copy + Clone + Eq + PartialEq> GridWorld<V> {
 
     pub fn positions_for(&self, item: V) -> BTreeSet<Position> {
         self.position_iter()
-            .filter(|p| self.value(*p).unwrap() == item)
+            .filter(|p| self.value(p).unwrap() == item)
             .collect()
     }
 
@@ -226,7 +226,7 @@ impl<V: CharDisplay + Copy + Eq + PartialEq> Display for GridWorld<V> {
             if p[1] > 0 && p[0] == 0 {
                 write!(f, "\n")?;
             }
-            write!(f, "{}", self.value(p).unwrap().display())?;
+            write!(f, "{}", self.value(&p).unwrap().display())?;
         }
         Ok(())
     }
@@ -251,27 +251,27 @@ impl<V: Copy + Clone + Debug + Default + Display> Display for InfiniteGrid<V> {
 }
 
 impl<V: Copy + Clone + Debug + Default + Display> InfiniteGrid<V> {
-    pub fn get_pos(&self, p: Position) -> V {
+    pub fn get_pos(&self, p: &Position) -> V {
         self.map.get(&p).copied().unwrap_or_default()
     }
 
-    pub fn add_pos(&mut self, p: Position, value: V) {
-        self.map.insert(p, value);
+    pub fn add_pos(&mut self, p: &Position, value: V) {
+        self.map.insert(*p, value);
     }
 
     pub fn get(&self, x: isize, y: isize) -> V {
-        self.get_pos(Position::from_isize((x, y)))
+        self.get_pos(&Position::from_isize((x, y)))
     }
 
     pub fn add(&mut self, x: isize, y: isize, value: V) {
-        self.add_pos(Position::from_isize((x, y)), value)
+        self.add_pos(&Position::from_isize((x, y)), value)
     }
 
     pub fn move_square(&mut self, start: (isize, isize), movement: (isize, isize)) {
         let start = Position::from_isize(start);
         let offset = Position::from_isize(movement);
         let value = self.map.remove(&start).unwrap_or_default();
-        self.add_pos(start + offset, value);
+        self.add_pos(&(start + offset), value);
     }
 
     pub fn bounding_box(&self) -> ((isize, isize), (isize, isize)) {

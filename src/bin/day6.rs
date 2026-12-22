@@ -59,20 +59,20 @@ fn grid_world_from(graph: &AdjacencySets) -> GridWorld<u64> {
     let mut in_grid = HashSet::new();
     for (x, cell) in search.path_back_from(&top_left).iter().enumerate() {
         let value = cell.parse::<u64>().unwrap();
-        grid.set(pt!(x as isize, 0), value);
+        grid.set(&pt!(x as isize, 0), value);
         in_grid.insert(value);
     }
 
     for y in 1..height {
         for x in 0..width {
             let up = pt!(x as isize, (y - 1) as isize);
-            let up_node = format!("{}", grid.value(up).unwrap());
+            let up_node = format!("{}", grid.value(&up).unwrap());
             let value = graph
                 .neighbors_of(&up_node)
                 .map(|n| n.parse::<u64>().unwrap())
                 .find(|n| !in_grid.contains(n))
                 .unwrap();
-            grid.set(pt!(x as isize, y as isize), value);
+            grid.set(&pt!(x as isize, y as isize), value);
             in_grid.insert(value);
         }
     }

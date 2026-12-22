@@ -337,8 +337,8 @@ pub trait DirType: Copy + Sequence {
 
     fn inverse(&self) -> Self;
 
-    fn iter_from(&self, p: Position) -> DirIter<Self> {
-        DirIter { p, d: *self }
+    fn iter_from(&self, p: &Position) -> DirIter<Self> {
+        DirIter { p: *p, d: *self }
     }
 
     fn clockwises(&self, c: usize) -> Self {
@@ -349,8 +349,8 @@ pub trait DirType: Copy + Sequence {
         result
     }
 
-    fn neighbor(&self, p: Position) -> Position {
-        p + self.offset()
+    fn neighbor(&self, p: &Position) -> Position {
+        *p + self.offset()
     }
 
     fn dir_from_to(start: Position, end: Position) -> Option<Self> {
@@ -370,7 +370,7 @@ impl<D: DirType> Iterator for DirIter<D> {
 
     fn next(&mut self) -> Option<Self::Item> {
         let p = self.p;
-        self.p = self.d.neighbor(p);
+        self.p = self.d.neighbor(&p);
         Some(p)
     }
 }
@@ -609,10 +609,10 @@ impl Iterator for RingIterator {
             None
         } else {
             let result = self.current;
-            let mut candidate = self.direction.neighbor(self.current);
+            let mut candidate = self.direction.neighbor(&self.current);
             if !self.in_bounds(candidate) {
                 self.direction = self.direction.clockwise();
-                candidate = self.direction.neighbor(self.current);
+                candidate = self.direction.neighbor(&self.current);
             }
             self.done = candidate == self.start;
             self.current = candidate;
@@ -678,7 +678,7 @@ mod tests {
     fn test_dir_from_to() {
         let p = Position::default();
         for d in all::<Dir>() {
-            let q = d.neighbor(p);
+            let q = d.neighbor(&p);
             assert_eq!(Some(d), Dir::dir_from_to(p, q));
         }
     }
