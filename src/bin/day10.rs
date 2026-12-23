@@ -1,5 +1,5 @@
 use advent2026::{
-    Part, advent_main, grid::{GridCharWorld, ManyWorlds}, multidim::{DirType, ManhattanDir, Position}, search_iter::BfsIter,
+    Part, advent_main, grid::{GridCharWorld, ManyWorlds}, multidim::{DirType, ManhattanDir, Position}, pt, search_iter::BfsIter,
 };
 use enum_iterator::all;
 
@@ -20,7 +20,7 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn part1(worlds: &ManyWorlds<char>) -> usize {
-    worlds.worlds().iter().map(|w| min_instructions_to_shelters(w)).product()
+    worlds.worlds().iter().map(|w| subdivided_min_instructions(w)).product()
 }
 
 #[derive(Clone, Eq, PartialEq, Hash, Debug)]
@@ -61,6 +61,36 @@ impl Node {
     }
 }
 
+fn split_worlds(world: &GridCharWorld) -> Vec<GridCharWorld> {
+    let mut vertical_bars = vec![];
+    for col in 0..world.width() {
+        if (0..world.height()).all(|row| world.value(&pt!(col as isize, row as isize)).map_or(false, |v| v == '#')) {
+            vertical_bars.push(col);
+        }
+    }
+    assert!(vertical_bars.len() >= 2);
+
+    let mut result = vec![];
+    for i in 0..(vertical_bars.len() - 1) {
+        let bar_start = vertical_bars[i];
+        let bar_end = vertical_bars[i + 1];
+        let mut grid = GridCharWorld::new(bar_end - bar_start + 1, world.height(), '#');
+        for col in bar_start..=bar_end {
+            for row in 0..world.height() {
+                let old_p = pt!(col as isize, row as isize);
+                let new_p = pt!((col - bar_start) as isize, row as isize);
+                grid.set(&new_p, world.value(&old_p).unwrap());
+            }
+        }
+        result.push(grid);
+    }
+    result
+}
+
+fn subdivided_min_instructions(world: &GridCharWorld) -> usize {
+    split_worlds(world).iter().map(|w| min_instructions_to_shelters(w)).sum()
+}
+
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
     let mut iter = BfsIter::new(Node::new(world), |n| n.successors(world));
     if let Some(n) = iter.by_ref().find(|n| n.done()) {
@@ -68,44 +98,13 @@ fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
     } else {
         panic!("oops");
     }
-    /* 
-    let mut iter = BfsIter::new(world.clone(), |w| {
-        let mut successors = vec![];
-        for (robot, _) in w.position_value_iter().filter(|(_, v)| *v == '@') {
-            for dir in all::<ManhattanDir>() {
-                let n = dir.neighbor(&robot);
-                if let Some(v) = w.value(&n) {
-                    if v == '.' {
-                        let mut next = w.clone();
-                        next.swap(&n, &robot);
-                        successors.push(next);
-                    } else if v == 'S' {
-                        let mut next = w.clone();
-                        next.set(&robot, '.');
-                        next.set(&n, 'H');
-                        successors.push(next);
-                    }
-                }
-            }
-        }
-        successors
-    });
-    if let Some(w) = iter
-        .by_ref()
-        .find(|n| n.position_value_iter().filter(|(_, c)| *c == '@').count() == 0)
-    {
-        iter.path_back_from(&w).len() - 1
-    } else {
-        panic!("oops");
-    }
-    */
 }
 
 #[cfg(test)]
 mod tests {
     use advent2026::grid::ManyWorlds;
 
-    use crate::min_instructions_to_shelters;
+    use crate::subdivided_min_instructions;
 
     const EXAMPLE: &'static str = "###################
 #@#...#@....#@....#
@@ -138,7 +137,7 @@ mod tests {
         let worlds = EXAMPLE.parse::<ManyWorlds<char>>().unwrap();
         let expected_min = vec![28, 36, 48];
         for (world, expected) in worlds.worlds().iter().zip(expected_min.iter()) {
-            assert_eq!(min_instructions_to_shelters(world), *expected);
+            assert_eq!(subdivided_min_instructions(world), *expected);
         }
     }
 }
