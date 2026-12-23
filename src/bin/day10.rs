@@ -27,7 +27,7 @@ fn part1(worlds: &ManyWorlds<char>) -> usize {
     worlds
         .worlds()
         .iter()
-        .map(|w| subdivided_min_instructions(w))
+        .map(|w| min_part_1(w))
         .product()
 }
 
@@ -57,7 +57,7 @@ impl Node {
         self.robots == self.shelters
     }
 
-    fn successors(&self, world: &GridCharWorld) -> Vec<Node> {
+    fn part1(&self, world: &GridCharWorld) -> Vec<Self> {
         let mut result = vec![];
         for (i, robot) in self.robots.iter().enumerate() {
             if !self.shelters.contains(robot) {
@@ -72,6 +72,22 @@ impl Node {
                     }
                 }
             }
+        }
+        result
+    }
+
+    fn part2(&self, world: &GridCharWorld) -> Vec<Self> {
+        let mut result = vec![];
+        for dir in all::<ManhattanDir>() {
+            let mut next = self.clone();
+            for (i, robot) in self.robots.iter().enumerate() {
+                let n = dir.neighbor(robot);
+                let can_move = world.value(&n).map_or(false, |v| v == '.' || v == 'S');
+                if can_move {
+                    next.robots[i] = n;
+                }
+            }
+            result.push(next);
         }
         result
     }
@@ -107,7 +123,7 @@ fn split_worlds(world: &GridCharWorld) -> Vec<GridCharWorld> {
     result
 }
 
-fn subdivided_min_instructions(world: &GridCharWorld) -> usize {
+fn min_part_1(world: &GridCharWorld) -> usize {
     split_worlds(world)
         .iter()
         .map(|w| min_instructions_to_shelters(w))
@@ -115,7 +131,16 @@ fn subdivided_min_instructions(world: &GridCharWorld) -> usize {
 }
 
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
-    let mut iter = BfsIter::new(Node::new(world), |n| n.successors(world));
+    let mut iter = BfsIter::new(Node::new(world), |n| n.part1(world));
+    if let Some(n) = iter.by_ref().find(|n| n.done()) {
+        iter.path_back_from(&n).len() - 1
+    } else {
+        panic!("oops");
+    }
+}
+
+fn min_part_2(world: &GridCharWorld) -> usize {
+    let mut iter = BfsIter::new(Node::new(world), |n| n.part2(world));
     if let Some(n) = iter.by_ref().find(|n| n.done()) {
         iter.path_back_from(&n).len() - 1
     } else {
@@ -127,7 +152,7 @@ fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
 mod tests {
     use advent2026::grid::ManyWorlds;
 
-    use crate::subdivided_min_instructions;
+    use crate::{min_part_2, min_part_1};
 
     const EXAMPLE: &'static str = "###################
 #@#...#@....#@....#
@@ -156,11 +181,20 @@ mod tests {
 #########################";
 
     #[test]
-    fn example_1() {
+    fn part_1() {
         let worlds = EXAMPLE.parse::<ManyWorlds<char>>().unwrap();
         let expected_min = vec![28, 36, 48];
         for (world, expected) in worlds.worlds().iter().zip(expected_min.iter()) {
-            assert_eq!(subdivided_min_instructions(world), *expected);
+            assert_eq!(min_part_1(world), *expected);
+        }
+    }
+
+    #[test]
+    fn part_2() {
+        let worlds = EXAMPLE.parse::<ManyWorlds<char>>().unwrap();
+        let expected_min = vec![21, 16, 34];
+        for (world, expected) in worlds.worlds().iter().zip(expected_min.iter()) {
+            assert_eq!(min_part_2(world), *expected);
         }
     }
 }
