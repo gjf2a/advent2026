@@ -1,4 +1,8 @@
-use std::{collections::{BTreeSet, VecDeque}, fmt::Display, str::FromStr};
+use std::{
+    collections::{BTreeSet, VecDeque},
+    fmt::Display,
+    str::FromStr,
+};
 
 use advent2026::{Part, advent_main, all_lines};
 
@@ -19,8 +23,12 @@ fn main() -> anyhow::Result<()> {
     })
 }
 
-fn run_program(program: &Vec<Instr>, start: i64) -> i64 {
-    program.iter().fold(start, |acc, instr| instr.apply(acc))
+fn run_program(program: &Vec<Instr>, init: i64) -> i64 {
+    run_program_from(program, init, 0)
+}
+
+fn run_program_from(program: &Vec<Instr>, init: i64, start: usize) -> i64 {
+    (start..program.len()).map(|i| program[i]).fold(init, |acc, instr| instr.apply(acc))
 }
 
 fn naive_invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
@@ -34,7 +42,8 @@ fn naive_invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
             new_candidates.insert(one);
             two.map(|v| new_candidates.insert(v));
         }
-        result.push_front(new_candidates);
+        let checked_candidates = new_candidates.iter().filter(|v| run_program_from(program, **v, i) == goal).copied().collect();
+        result.push_front(checked_candidates);
     }
     result
 }
@@ -95,7 +104,14 @@ impl Instr {
         match self.cond {
             Some(cond) => {
                 let inverted = self.math.invert(answer);
-                (answer, if cond.check(inverted) {Some(inverted)} else {None})
+                (
+                    answer,
+                    if cond.check(inverted) {
+                        Some(inverted)
+                    } else {
+                        None
+                    },
+                )
             }
             None => (self.math.invert(answer), None),
         }
@@ -176,6 +192,13 @@ acc = acc + -359";
         assert_eq!(run_program(&program, 2026), 3545);
     }
 
+    fn passes_from(program: &Vec<Instr>, step: usize, value: i64, goal: i64) -> bool {
+        (step..program.len())
+            .map(|i| program[i])
+            .fold(value, |v, instr| instr.apply(v))
+            == goal
+    }
+
     #[test]
     fn explore_2_naive() {
         let program = EXAMPLE
@@ -188,7 +211,14 @@ acc = acc + -359";
             if i < program.len() {
                 println!("{}", program[i]);
             }
-            println!("{row:?}\n");
+            println!("{row:?}");
+            let passing: Vec<i64> = row
+                .iter()
+                .filter(|v| passes_from(&program, i, **v, 2026))
+                .copied()
+                .collect();
+            println!("# passing: {}", passing.len());
+            println!("{passing:?}\n");
         }
     }
 }
