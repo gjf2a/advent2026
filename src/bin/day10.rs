@@ -3,7 +3,7 @@ use advent2026::{
     grid::{GridCharWorld, ManyWorlds},
     multidim::{DirType, ManhattanDir, Position},
     pt,
-    search_iter::BfsIter,
+    search_iter::{BfsIter, PrioritySearchIter},
 };
 use enum_iterator::all;
 
@@ -24,19 +24,11 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn part1(worlds: &ManyWorlds<char>) -> usize {
-    worlds
-        .worlds()
-        .iter()
-        .map(|w| min_part_1(w))
-        .product()
+    worlds.worlds().iter().map(|w| min_part_1(w)).product()
 }
 
 fn part2(worlds: &ManyWorlds<char>) -> usize {
-    worlds
-        .worlds()
-        .iter()
-        .map(|w| min_part_2(w))
-        .product()
+    worlds.worlds().iter().map(|w| min_part_2(w)).product()
 }
 
 #[derive(Clone, Eq, PartialEq, Hash, Debug)]
@@ -84,7 +76,7 @@ impl Node {
         result
     }
 
-    fn part2(&self, world: &GridCharWorld) -> Vec<Self> {
+    fn part2(&self, world: &GridCharWorld) -> Vec<(Self, usize)> {
         let mut result = vec![];
         for dir in all::<ManhattanDir>() {
             let mut next = self.clone();
@@ -95,7 +87,7 @@ impl Node {
                     next.robots[i] = n;
                 }
             }
-            result.push(next);
+            result.push((next, 1));
         }
         result
     }
@@ -148,7 +140,18 @@ fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
 }
 
 fn min_part_2(world: &GridCharWorld) -> usize {
-    let mut iter = BfsIter::new(Node::new(world), |n| n.part2(world));
+    let mut iter = PrioritySearchIter::a_star(
+        Node::new(world),
+        |n| n.part2(world),
+        |n| {
+            n.robots
+                .iter()
+                .zip(n.shelters.iter())
+                .map(|(r, s)| r.manhattan_distance(s))
+                .min()
+                .unwrap() as usize
+        },
+    );
     if let Some(n) = iter.find(|n| n.done()) {
         iter.path_back_from(&n).len() - 1
     } else {
@@ -160,7 +163,7 @@ fn min_part_2(world: &GridCharWorld) -> usize {
 mod tests {
     use advent2026::grid::ManyWorlds;
 
-    use crate::{min_part_2, min_part_1};
+    use crate::{min_part_1, min_part_2};
 
     const EXAMPLE: &'static str = "###################
 #@#...#@....#@....#
