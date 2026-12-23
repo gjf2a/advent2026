@@ -148,7 +148,7 @@ fn min_part_2(world: &GridCharWorld) -> usize {
                 .iter()
                 .zip(n.shelters.iter())
                 .map(|(r, s)| r.manhattan_distance(s))
-                .min()
+                .max()
                 .unwrap() as usize
         },
     );
