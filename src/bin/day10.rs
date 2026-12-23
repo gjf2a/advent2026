@@ -1,5 +1,9 @@
 use advent2026::{
-    Part, advent_main, grid::{GridCharWorld, ManyWorlds}, multidim::{DirType, ManhattanDir, Position}, pt, search_iter::BfsIter,
+    Part, advent_main,
+    grid::{GridCharWorld, ManyWorlds},
+    multidim::{DirType, ManhattanDir, Position},
+    pt,
+    search_iter::BfsIter,
 };
 use enum_iterator::all;
 
@@ -20,7 +24,11 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn part1(worlds: &ManyWorlds<char>) -> usize {
-    worlds.worlds().iter().map(|w| subdivided_min_instructions(w)).product()
+    worlds
+        .worlds()
+        .iter()
+        .map(|w| subdivided_min_instructions(w))
+        .product()
 }
 
 #[derive(Clone, Eq, PartialEq, Hash, Debug)]
@@ -32,8 +40,16 @@ struct Node {
 impl Node {
     fn new(world: &GridCharWorld) -> Self {
         Self {
-            robots: world.position_value_iter().filter(|(_, v)| *v == '@').map(|(p, _)| p).collect(),
-            shelters: world.position_value_iter().filter(|(_, v)| *v == 'S').map(|(p, _)| p).collect(),
+            robots: world
+                .position_value_iter()
+                .filter(|(_, v)| *v == '@')
+                .map(|(p, _)| p)
+                .collect(),
+            shelters: world
+                .position_value_iter()
+                .filter(|(_, v)| *v == 'S')
+                .map(|(p, _)| p)
+                .collect(),
         }
     }
 
@@ -64,7 +80,11 @@ impl Node {
 fn split_worlds(world: &GridCharWorld) -> Vec<GridCharWorld> {
     let mut vertical_bars = vec![];
     for col in 0..world.width() {
-        if (0..world.height()).all(|row| world.value(&pt!(col as isize, row as isize)).map_or(false, |v| v == '#')) {
+        if (0..world.height()).all(|row| {
+            world
+                .value(&pt!(col as isize, row as isize))
+                .map_or(false, |v| v == '#')
+        }) {
             vertical_bars.push(col);
         }
     }
@@ -88,7 +108,10 @@ fn split_worlds(world: &GridCharWorld) -> Vec<GridCharWorld> {
 }
 
 fn subdivided_min_instructions(world: &GridCharWorld) -> usize {
-    split_worlds(world).iter().map(|w| min_instructions_to_shelters(w)).sum()
+    split_worlds(world)
+        .iter()
+        .map(|w| min_instructions_to_shelters(w))
+        .sum()
 }
 
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
