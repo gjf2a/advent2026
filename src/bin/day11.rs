@@ -1,5 +1,7 @@
 use std::{
-    cmp::{max, min}, collections::{BTreeSet, VecDeque}, fmt::Display, str::FromStr,
+    collections::{BTreeSet, VecDeque},
+    fmt::Display,
+    str::FromStr,
 };
 
 use advent2026::{Part, advent_main, all_lines};
@@ -14,7 +16,7 @@ fn main() -> anyhow::Result<()> {
                 println!("{}", run_program(&program, 2026));
             }
             Part::Two => {
-                println!("{}", part2(&program, 2026));
+                println!("{}", part2_invert_all(&program, 2026));
             }
         }
         Ok(())
@@ -27,23 +29,6 @@ fn run_program(program: &Vec<Instr>, init: i64) -> i64 {
 
 fn run_program_from(program: &Vec<Instr>, init: i64, start: usize) -> i64 {
     (start..program.len()).map(|i| program[i]).fold(init, |acc, instr| instr.apply(acc))
-}
-
-fn find_best_input<F: Fn(i64,i64)->i64>(program: &Vec<Instr>, goal: i64, best_func: &F) -> i64 {
-    (0..program.len()).rev().map(|i| program[i]).fold(goal, |acc, instr| instr.best_input(acc, best_func))
-}
-
-fn part2(program: &Vec<Instr>, goal: i64) -> usize {
-    let min = find_best_input(program, goal, &min);
-    let max = find_best_input(program, goal, &max);
-    println!("[{min} ({}), {max} ({})]: {}", run_program(program, min) == goal, run_program(program, max) == goal, max - min);
-    todo!();
-}
-
-fn part2_check_min_to_max(program: &Vec<Instr>, goal: i64) -> usize {
-    let min = find_best_input(program, goal, &min);
-    let max = find_best_input(program, goal, &max);
-    (min..=max).filter(|i| run_program(program, *i) == goal).count()
 }
 
 fn part2_invert_all(program: &Vec<Instr>, goal: i64) -> usize {
@@ -87,7 +72,7 @@ struct Instr {
 }
 
 impl Cond {
-    fn passes(&self, value: i64) -> bool {
+    fn check(&self, value: i64) -> bool {
         match self {
             Cond::Less(v) => value < *v,
             Cond::Greater(v) => value > *v,
@@ -113,7 +98,7 @@ impl Math {
 
 impl Instr {
     fn apply(&self, value: i64) -> i64 {
-        if self.cond.map_or(true, |cond| cond.passes(value)) {
+        if self.cond.map_or(true, |cond| cond.check(value)) {
             self.math.apply(value)
         } else {
             value
@@ -126,7 +111,7 @@ impl Instr {
                 let inverted = self.math.invert(answer);
                 (
                     answer,
-                    if cond.passes(inverted) {
+                    if cond.check(inverted) {
                         Some(inverted)
                     } else {
                         None
@@ -134,20 +119,6 @@ impl Instr {
                 )
             }
             None => (self.math.invert(answer), None),
-        }
-    }
-
-    fn best_input<F: Fn(i64,i64)->i64>(&self, answer: i64, best_func: &F) -> i64 {
-        match self.cond {
-            Some(cond) => {
-                let inverted = self.math.invert(answer);
-                if cond.passes(inverted) {
-                    best_func(inverted, answer)
-                } else {
-                    answer
-                }
-            }
-            None => self.math.invert(answer),
         }
     }
 }
@@ -202,9 +173,7 @@ impl Display for Instr {
 
 #[cfg(test)]
 mod tests {
-    use std::cmp::{max, min};
-
-use crate::{Instr, find_best_input, invert, part2_check_min_to_max, run_program};
+    use crate::{Instr, invert, run_program};
 
     const EXAMPLE: &'static str = "acc = acc + 48 if acc < 460
 acc = 1538 - acc
@@ -229,7 +198,7 @@ acc = acc + -359";
     }
 
     #[test]
-    fn test2_invert_all() {
+    fn test2() {
         let program = EXAMPLE
             .lines()
             .map(|line| line.parse::<Instr>().unwrap())
@@ -237,18 +206,5 @@ acc = acc + -359";
         let result = invert(&program, 2026);
         assert_eq!(result[0].len(), 40);
         assert_eq!(format!("{:?}", result[0]), "{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}");
-    }
-
-    #[test]
-    fn test2_min_to_max() {
-        let program = EXAMPLE
-            .lines()
-            .map(|line| line.parse::<Instr>().unwrap())
-            .collect::<Vec<_>>();
-        let min = find_best_input(&program, 2026, &min);
-        let max = find_best_input(&program, 2026, &max);
-        println!("[{min}, {max}]");
-        let result = part2_check_min_to_max(&program, 2026);
-        assert_eq!(result, 40);
     }
 }
