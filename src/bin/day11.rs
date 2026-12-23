@@ -31,6 +31,7 @@ fn run_program_from(program: &Vec<Instr>, init: i64, start: usize) -> i64 {
     (start..program.len()).map(|i| program[i]).fold(init, |acc, instr| instr.apply(acc))
 }
 
+// Killed by the shell after expanding to 1074463034 candidates on program step 69.
 fn part2_invert_all(program: &Vec<Instr>, goal: i64) -> usize {
     invert(program, goal)[0].len()
 }
