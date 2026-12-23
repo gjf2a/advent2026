@@ -16,7 +16,7 @@ fn main() -> anyhow::Result<()> {
                 println!("{}", part1(&worlds));
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                println!("{}", part2(&worlds));
             }
         }
         Ok(())
@@ -28,6 +28,14 @@ fn part1(worlds: &ManyWorlds<char>) -> usize {
         .worlds()
         .iter()
         .map(|w| min_part_1(w))
+        .product()
+}
+
+fn part2(worlds: &ManyWorlds<char>) -> usize {
+    worlds
+        .worlds()
+        .iter()
+        .map(|w| min_part_2(w))
         .product()
 }
 
@@ -132,7 +140,7 @@ fn min_part_1(world: &GridCharWorld) -> usize {
 
 fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
     let mut iter = BfsIter::new(Node::new(world), |n| n.part1(world));
-    if let Some(n) = iter.by_ref().find(|n| n.done()) {
+    if let Some(n) = iter.find(|n| n.done()) {
         iter.path_back_from(&n).len() - 1
     } else {
         panic!("oops");
@@ -141,7 +149,7 @@ fn min_instructions_to_shelters(world: &GridCharWorld) -> usize {
 
 fn min_part_2(world: &GridCharWorld) -> usize {
     let mut iter = BfsIter::new(Node::new(world), |n| n.part2(world));
-    if let Some(n) = iter.by_ref().find(|n| n.done()) {
+    if let Some(n) = iter.find(|n| n.done()) {
         iter.path_back_from(&n).len() - 1
     } else {
         panic!("oops");
