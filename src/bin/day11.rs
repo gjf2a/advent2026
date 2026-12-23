@@ -1,4 +1,4 @@
-use std::str::FromStr;
+use std::{collections::{BTreeSet, VecDeque}, fmt::Display, str::FromStr};
 
 use advent2026::{Part, advent_main, all_lines};
 
@@ -21,6 +21,22 @@ fn main() -> anyhow::Result<()> {
 
 fn run_program(program: &Vec<Instr>, start: i64) -> i64 {
     program.iter().fold(start, |acc, instr| instr.apply(acc))
+}
+
+fn naive_invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
+    let mut result = VecDeque::new();
+    result.push_front(BTreeSet::new());
+    result[0].insert(goal);
+    for i in (0..program.len()).rev() {
+        let mut new_candidates = BTreeSet::new();
+        for answer in result[0].iter() {
+            let (one, two) = program[i].invert(*answer);
+            new_candidates.insert(one);
+            two.map(|v| new_candidates.insert(v));
+        }
+        result.push_front(new_candidates);
+    }
+    result
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -57,6 +73,13 @@ impl Math {
             Math::Sub(v) => *v - value,
         }
     }
+
+    fn invert(&self, answer: i64) -> i64 {
+        match self {
+            Math::Add(v) => answer - *v,
+            Math::Sub(_) => self.apply(answer),
+        }
+    }
 }
 
 impl Instr {
@@ -65,6 +88,16 @@ impl Instr {
             self.math.apply(value)
         } else {
             value
+        }
+    }
+
+    fn invert(&self, answer: i64) -> (i64, Option<i64>) {
+        match self.cond {
+            Some(cond) => {
+                let inverted = self.math.invert(answer);
+                (answer, if cond.check(inverted) {Some(inverted)} else {None})
+            }
+            None => (self.math.invert(answer), None),
         }
     }
 }
@@ -100,9 +133,26 @@ impl FromStr for Instr {
     }
 }
 
+impl Display for Instr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "acc = ")?;
+        match self.math {
+            Math::Add(v) => write!(f, "acc + {v}")?,
+            Math::Sub(v) => write!(f, "{v} - acc")?,
+        }
+        if let Some(cond) = self.cond {
+            match cond {
+                Cond::Less(v) => write!(f, " if acc < {v}")?,
+                Cond::Greater(v) => write!(f, " if acc > {v}")?,
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::{Instr, run_program};
+    use crate::{Instr, naive_invert, run_program};
 
     const EXAMPLE: &'static str = "acc = acc + 48 if acc < 460
 acc = 1538 - acc
@@ -124,5 +174,21 @@ acc = acc + -359";
             .map(|line| line.parse::<Instr>().unwrap())
             .collect::<Vec<_>>();
         assert_eq!(run_program(&program, 2026), 3545);
+    }
+
+    #[test]
+    fn explore_2_naive() {
+        let program = EXAMPLE
+            .lines()
+            .map(|line| line.parse::<Instr>().unwrap())
+            .collect::<Vec<_>>();
+        let result = naive_invert(&program, 2026);
+        for (i, row) in result.iter().enumerate() {
+            println!("row {i}: {} answers", row.len());
+            if i < program.len() {
+                println!("{}", program[i]);
+            }
+            println!("{row:?}\n");
+        }
     }
 }
