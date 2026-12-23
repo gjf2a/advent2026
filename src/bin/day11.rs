@@ -8,15 +8,15 @@ use advent2026::{Part, advent_main, all_lines};
 
 fn main() -> anyhow::Result<()> {
     advent_main(|filename, part, _| {
+        let program = all_lines(filename)?
+            .map(|s| s.parse::<Instr>())
+            .collect::<Result<Vec<_>, _>>()?;
         match part {
             Part::One => {
-                let program = all_lines(filename)?
-                    .map(|s| s.parse::<Instr>())
-                    .collect::<Result<Vec<_>, _>>()?;
                 println!("{}", run_program(&program, 2026));
             }
             Part::Two => {
-                todo!("No part 2 yet")
+                println!("{}", part2(&program, 2026));
             }
         }
         Ok(())
@@ -31,7 +31,11 @@ fn run_program_from(program: &Vec<Instr>, init: i64, start: usize) -> i64 {
     (start..program.len()).map(|i| program[i]).fold(init, |acc, instr| instr.apply(acc))
 }
 
-fn naive_invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
+fn part2(program: &Vec<Instr>, goal: i64) -> usize {
+    invert(program, goal)[0].len()
+}
+
+fn invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
     let mut result = VecDeque::new();
     result.push_front(BTreeSet::new());
     result[0].insert(goal);
@@ -42,7 +46,8 @@ fn naive_invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
             new_candidates.insert(one);
             two.map(|v| new_candidates.insert(v));
         }
-        let checked_candidates = new_candidates.iter().filter(|v| run_program_from(program, **v, i) == goal).copied().collect();
+        let checked_candidates: BTreeSet<i64> = new_candidates.iter().filter(|v| run_program_from(program, **v, i) == goal).copied().collect();
+        println!("Step {i}: {} candidates", checked_candidates.len());
         result.push_front(checked_candidates);
     }
     result
@@ -168,7 +173,7 @@ impl Display for Instr {
 
 #[cfg(test)]
 mod tests {
-    use crate::{Instr, naive_invert, run_program};
+    use crate::{Instr, invert, run_program};
 
     const EXAMPLE: &'static str = "acc = acc + 48 if acc < 460
 acc = 1538 - acc
@@ -192,33 +197,14 @@ acc = acc + -359";
         assert_eq!(run_program(&program, 2026), 3545);
     }
 
-    fn passes_from(program: &Vec<Instr>, step: usize, value: i64, goal: i64) -> bool {
-        (step..program.len())
-            .map(|i| program[i])
-            .fold(value, |v, instr| instr.apply(v))
-            == goal
-    }
-
     #[test]
-    fn explore_2_naive() {
+    fn test2() {
         let program = EXAMPLE
             .lines()
             .map(|line| line.parse::<Instr>().unwrap())
             .collect::<Vec<_>>();
-        let result = naive_invert(&program, 2026);
-        for (i, row) in result.iter().enumerate() {
-            println!("row {i}: {} answers", row.len());
-            if i < program.len() {
-                println!("{}", program[i]);
-            }
-            println!("{row:?}");
-            let passing: Vec<i64> = row
-                .iter()
-                .filter(|v| passes_from(&program, i, **v, 2026))
-                .copied()
-                .collect();
-            println!("# passing: {}", passing.len());
-            println!("{passing:?}\n");
-        }
+        let result = invert(&program, 2026);
+        assert_eq!(result[0].len(), 40);
+        assert_eq!(format!("{:?}", result[0]), "{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}");
     }
 }
