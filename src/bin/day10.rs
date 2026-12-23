@@ -90,7 +90,7 @@ impl Node {
             let mut next = self.clone();
             for (i, robot) in self.robots.iter().enumerate() {
                 let n = dir.neighbor(robot);
-                let can_move = world.value(&n).map_or(false, |v| v == '.' || v == 'S');
+                let can_move = world.value(&n).map_or(false, |v| v != '#');
                 if can_move {
                     next.robots[i] = n;
                 }
