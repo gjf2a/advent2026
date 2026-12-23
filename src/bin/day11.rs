@@ -28,7 +28,9 @@ fn run_program(program: &Vec<Instr>, init: i64) -> i64 {
 }
 
 fn run_program_from(program: &Vec<Instr>, init: i64, start: usize) -> i64 {
-    (start..program.len()).map(|i| program[i]).fold(init, |acc, instr| instr.apply(acc))
+    (start..program.len())
+        .map(|i| program[i])
+        .fold(init, |acc, instr| instr.apply(acc))
 }
 
 // Killed by the shell after expanding to 1074463034 candidates on program step 69.
@@ -47,7 +49,11 @@ fn invert(program: &Vec<Instr>, goal: i64) -> VecDeque<BTreeSet<i64>> {
             new_candidates.insert(one);
             two.map(|v| new_candidates.insert(v));
         }
-        let checked_candidates: BTreeSet<i64> = new_candidates.iter().filter(|v| run_program_from(program, **v, i) == goal).copied().collect();
+        let checked_candidates: BTreeSet<i64> = new_candidates
+            .iter()
+            .filter(|v| run_program_from(program, **v, i) == goal)
+            .copied()
+            .collect();
         println!("Step {i}: {} candidates", checked_candidates.len());
         result.push_front(checked_candidates);
     }
@@ -206,6 +212,9 @@ acc = acc + -359";
             .collect::<Vec<_>>();
         let result = invert(&program, 2026);
         assert_eq!(result[0].len(), 40);
-        assert_eq!(format!("{:?}", result[0]), "{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}");
+        assert_eq!(
+            format!("{:?}", result[0]),
+            "{412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}"
+        );
     }
 }
